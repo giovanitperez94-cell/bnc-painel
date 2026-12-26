@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Cadastro de custos</title>
+<script>if (localStorage.getItem("painel_tema") === "dark") document.documentElement.dataset.theme = "dark";</script>
+<style>
+:root { color-scheme: light; --page:#f9f9f9; --surface:#fff; --ink:#191919; --ink-2:#666; --grid:#e7e7e7;
+  --border:rgba(11,11,11,.10); --wash:rgba(11,11,11,.04); --accent:#257de0; --critical:#dc3c3d; --warning:#fbb315; --good:#006c10; }
+:root[data-theme="dark"] { color-scheme: dark; --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink-2:#9c9c9c;
+  --grid:#303030; --border:rgba(255,255,255,.10); --wash:rgba(255,255,255,.05); --accent:#338ced; --good:#53c556; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:1280px; margin:0 auto; padding:24px 20px 80px; }
+h1 { font-size:22px; margin:0; font-weight:600; } h2 { font-size:15px; margin:0 0 4px; font-weight:600; }
+.sub { color:var(--ink-2); font-size:13px; margin:0; }
+.cab { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin-bottom:16px; }
+input, select, button, textarea { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:6px 8px; }
+button { cursor:pointer; } button:hover { background:var(--wash); }
+button.pri { background:var(--accent); color:#fff; border:none; padding:8px 14px; }
+button.pri:disabled { opacity:.5; cursor:default; }
+.link { background:none; border:none; color:var(--accent); padding:0; }
+.barra { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+.abas { display:flex; gap:4px; border-bottom:1px solid var(--grid); margin-bottom:12px; }
+.abas button { border:none; border-bottom:2px solid transparent; border-radius:0; background:none; padding:8px 12px; color:var(--ink-2); }
+.abas button.on { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
+.rolagem { overflow:auto; max-height:70vh; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th, td { padding:4px 6px; border-bottom:1px solid var(--grid); text-align:left; white-space:nowrap; }
+th { color:var(--ink-2); font-weight:500; position:sticky; top:0; background:var(--surface); z-index:1; }
+td input, td select { width:100%; min-width:70px; padding:4px 6px; }
+td input.num { text-align:right; font-variant-numeric:tabular-nums; }
+td.desc input { min-width:240px; }
+tr.falta td { background:color-mix(in srgb, var(--warning) 12%, transparent); }
+tr.antiga td { color:var(--ink-2); } tr.antiga input { color:var(--ink-2); }
+.tag { font-size:11px; padding:1px 6px; border-radius:10px; border:1px solid var(--border); color:var(--ink-2); }
+.tag.falta { border-color:var(--warning); color:var(--ink); }
+#msg { min-height:20px; font-size:13px; } .erro { color:var(--critical); } .ok { color:var(--good); }
+.oculto { display:none !important; }
+#login { max-width:560px; margin:10vh auto; }
+#login input { width:100%; margin:10px 0; padding:10px 12px; }
+ol { padding-left:20px; } li { margin:4px 0; }
+textarea { width:100%; min-height:120px; font-family:ui-monospace,monospace; font-size:12px; }
+</style>
+</head>
+<body>
+<div id="login" class="card">
+  <h1>Cadastro de custos</h1>
+  <p class="sub" style="margin:8px 0 12px">Os custos ficam salvos no repositório privado <b id="repoNome"></b>. Para ler e salvar, esta página precisa de um token do GitHub, que fica guardado só neste navegador.</p>
+  <ol class="sub">
+    <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+    <li>Nome: <b>bnc-custos</b> · Repository access: <b>Only select repositories → bnc-hub</b></li>
+    <li>Permissions: <b>Contents: Read and write</b> e <b>Actions: Read and write</b></li>
+    <li>Gere, copie e cole abaixo.</li>
+  </ol>
+  <form id="flogin">
+    <input id="token" type="password" placeholder="github_pat_..." autocomplete="off">
+    <button class="pri" type="submit">Entrar</button>
+    <p id="msgLogin" class="sub"></p>
+  </form>
+</div>
+
+<main id="app" class="oculto">
+  <div class="cab">
+    <div><h1>Cadastro de custos</h1>
+      <p class="sub">Base única para todos os canais. Ao salvar, o painel de margem é recalculado.</p></div>
+    <div class="barra" style="margin:0">
+      <a href="./" class="link">Abrir painel de margem</a>
+      <button class="link" id="sair">Sair</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="abas">
+      <button data-aba="custos" class="on">Produtos e custos</button>
+      <button data-aba="mapa">Kits e SKUs diferentes</button>
+      <button data-aba="colar">Colar da planilha</button>
+    </div>
+
+    <section id="aba-custos">
+      <div class="barra">
+        <input id="busca" placeholder="Buscar SKU ou descrição" style="min-width:240px">
+        <label class="sub"><input type="checkbox" id="soFalta"> Só SKUs sem custo</label>
+        <label class="sub"><input type="checkbox" id="verHist"> Mostrar custos antigos</label>
+        <button id="novo">+ Novo produto</button>
+        <span class="sub" id="contagem"></span>
+      </div>
+      <p class="sub">Percentuais em %, por exemplo 12 para 12%. Para registrar mudança de custo sem alterar as vendas antigas, use “Novo custo a partir de…”, que cria uma nova vigência.</p>
+      <div class="rolagem"><table id="tCustos"></table></div>
+    </section>
+
+    <section id="aba-mapa" class="oculto">
+      <p class="sub">Use quando o SKU do anúncio for diferente do SKU da base, ou para kits: uma linha para cada produto do kit, com a quantidade. Canal e conta “*” valem para todos.</p>
+      <div class="barra"><button id="novoMapa">+ Nova linha</button></div>
+      <div class="rolagem"><table id="tMapa"></table></div>
+    </section>
+
+    <section id="aba-colar" class="oculto">
+      <p class="sub">Copie da sua planilha as colunas na ordem <b>SKU · custo de compra</b> e, se quiser, também <b>IPI % · ICMS crédito % · descrição</b>, e cole abaixo. Os SKUs que já existirem têm o custo atual atualizado; os novos são criados.</p>
+      <textarea id="colagem" placeholder="10959&#9;650,00&#9;0&#9;12&#9;Churrasqueira Arke"></textarea>
+      <div class="barra"><button id="aplicarColagem">Aplicar na tabela</button><span class="sub" id="msgColagem"></span></div>
+    </section>
+  </div>
+
+  <div class="barra" style="position:sticky;bottom:0;background:var(--page);padding:12px 0;border-top:1px solid var(--grid)">
+    <button class="pri" id="salvar" disabled>Salvar alterações</button>
+    <label class="sub"><input type="checkbox" id="recalcular" checked> Recalcular o painel ao salvar</label>
+    <span id="msg"></span>
+  </div>
+</main>
+
+<script>
+"use strict";
+const DONO = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "giovanitperez94-cell";
+const REPO = DONO + "/bnc-hub";
+const API = "https://api.github.com/repos/" + REPO;
+const $ = (id) => document.getElementById(id);
+const COLS = ["sku","descricao","vigencia_inicio","preco_compra","frete_compra","ipi_compra","icms_compra","icms_frete_compra","acrescimos_desc_nf","origem_mercadoria","importacao_propria"];
+const PCT = new Set(["ipi_compra","icms_compra","icms_frete_compra"]);
+const ORIGENS = [["0","0 · Nacional"],["1","1 · Importação direta"],["2","2 · Importado no mercado interno"],["3","3 · Nacional >40% importado"],["4","4 · Nacional (PPB)"],["5","5 · Nacional ≤40% importado"],["6","6 · Importação direta s/ similar"],["7","7 · Mercado interno s/ similar"],["8","8 · Nacional >70% importado"]];
+let token = localStorage.getItem("gh_token_custos") || "";
+let custos = [], mapa = [], vendidos = [], shas = {}, sujo = false;
+$("repoNome").textContent = REPO;
+
+// ---------- GitHub ----------
+async function gh(caminho, opcoes = {}) {
+  const r = await fetch(API + caminho, { ...opcoes, headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(opcoes.headers || {}) } });
+  if (!r.ok && r.status !== 404) throw new Error(r.status + " " + (await r.text()).slice(0, 200));
+  return r;
+}
+const dec = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
+const enc = (txt) => { const b = new TextEncoder().encode(txt); let s = ""; b.forEach((x) => s += String.fromCharCode(x)); return btoa(s); };
+async function lerArquivo(caminho) {
+  const r = await gh("/contents/" + caminho + "?ref=main");
+  if (r.status === 404) return null;
+  const j = await r.json(); shas[caminho] = j.sha; return dec(j.content);
+}
+async function gravarArquivo(caminho, texto, msg) {
+  const r = await gh("/contents/" + caminho, { method: "PUT", body: JSON.stringify({ message: msg, content: enc(texto), sha: shas[caminho], branch: "main" }) });
+  if (!r.ok) throw new Error("Falha ao salvar " + caminho + " (" + r.status + ")");
+  shas[caminho] = (await r.json()).content.sha;
+}
+
+// ---------- CSV ----------
+function parseCSV(txt) {
+  const linhas = []; let campo = "", linha = [], aspas = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (aspas) { if (c === '"' && txt[i + 1] === '"') { campo += '"'; i++; } else if (c === '"') aspas = false; else campo += c; }
+    else if (c === '"') aspas = true; else if (c === ",") { linha.push(campo); campo = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && txt[i + 1] === "\n") i++; linha.push(campo); campo = ""; if (linha.some((x) => x !== "")) linhas.push(linha); linha = []; }
+    else campo += c;
+  }
+  linha.push(campo); if (linha.some((x) => x !== "")) linhas.push(linha);
+  const cab = (linhas.shift() || []).map((h) => h.trim().replace(/^﻿/, ""));
+  return linhas.map((l) => Object.fromEntries(cab.map((h, i) => [h, (l[i] || "").trim()])));
+}
+const csvCampo = (v) => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+const toCSV = (cols, linhas) => cols.join(",") + "\n" + linhas.map((l) => cols.map((c) => csvCampo(l[c])).join(",")).join("\n") + "\n";
+const num = (v) => { if (v == null) return ""; v = String(v).trim().replace("%", ""); if (!v) return ""; if (v.includes(",")) v = v.replace(/\./g, "").replace(",", "."); const n = Number(v); return isFinite(n) ? n : ""; };
+
+// ---------- carregar ----------
+async function carregar() {
+  $("msg").textContent = "Carregando…";
+  const [c, m, v] = await Promise.all([lerArquivo("dados/custos.csv"), lerArquivo("dados/sku_mapa.csv"), lerArquivo("dados/skus_vendidos.json")]);
+  custos = parseCSV(c || COLS.join(",") + "\n").map((r) => {
+    const o = { ...r }; for (const k of PCT) if (o[k] !== "") o[k] = +(num(o[k]) * 100).toFixed(4); return o;
+  });
+  mapa = parseCSV(m || "canal,conta,sku_anuncio,sku_base,quantidade\n");
+  vendidos = v ? JSON.parse(v) : [];
+  sujo = false; $("salvar").disabled = true; $("msg").textContent = "";
+  render(); renderMapa();
+}
+
+// ---------- tabela de custos ----------
+const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function marcarSujo() { sujo = true; $("salvar").disabled = false; $("msg").textContent = "Alterações não salvas"; $("msg").className = "sub"; }
+function vigente(sku) { const l = custos.filter((c) => c.sku.toUpperCase() === sku.toUpperCase()); return l.sort((a, b) => (a.vigencia_inicio || "").localeCompare(b.vigencia_inicio || "")).at(-1); }
+
+function linhasVisiveis() {
+  const busca = $("busca").value.trim().toLowerCase(), hist = $("verHist").checked, soFalta = $("soFalta").checked;
+  const venda = Object.fromEntries(vendidos.map((v) => [v.sku.toUpperCase(), v]));
+  const lista = [];
+  // SKUs vendidos sem custo cadastrado aparecem primeiro, para preencher.
+  for (const v of vendidos) if (!vigente(v.sku)) lista.push({ falta: true, venda: v, row: null });
+  if (!soFalta) {
+    const ordem = [...custos].sort((a, b) => ((venda[b.sku.toUpperCase()] || {}).fat_90d || 0) - ((venda[a.sku.toUpperCase()] || {}).fat_90d || 0) || a.sku.localeCompare(b.sku) || (b.vigencia_inicio || "").localeCompare(a.vigencia_inicio || ""));
+    for (const r of ordem) { const atual = vigente(r.sku) === r; if (!atual && !hist) continue; lista.push({ falta: false, antiga: !atual, venda: venda[r.sku.toUpperCase()], row: r }); }
+  }
+  return lista.filter((l) => { if (!busca) return true; const s = (l.row ? l.row.sku + " " + l.row.descricao : l.venda.sku + " " + l.venda.titulo).toLowerCase(); return s.includes(busca); });
+}
+
+function input(row, campo, tipo) {
+  const el = document.createElement(tipo === "origem" || tipo === "imp" ? "select" : "input");
+  if (tipo === "origem") { el.add(new Option("", "")); ORIGENS.forEach(([v, t]) => el.add(new Option(t, v))); }
+  else if (tipo === "imp") { [["", "padrão"], ["1", "1 · Sim"], ["2", "2 · Não"], ["3", "3 · Alíq. zero"]].forEach(([v, t]) => el.add(new Option(t, v))); }
+  else if (tipo === "data") el.type = "date";
+  else if (tipo === "num") { el.className = "num"; el.inputMode = "decimal"; }
+  el.value = row[campo] ?? "";
+  el.addEventListener("change", () => { row[campo] = tipo === "num" ? num(el.value) : el.value.trim(); if (tipo === "num") el.value = row[campo]; marcarSujo(); if (campo === "sku") render(); });
+  return el;
+}
+
+function render() {
+  const t = $("tCustos"); t.replaceChildren();
+  const cab = ["SKU", "Descrição", "Vigência a partir de", "Custo compra R$", "Frete compra R$", "IPI %", "ICMS crédito %", "ICMS frete %", "Acrésc./desc. NF R$", "Origem", "Importação própria", "Vendas 90d", ""];
+  const tr0 = document.createElement("tr"); cab.forEach((c) => { const th = document.createElement("th"); th.textContent = c; tr0.append(th); });
+  const th = document.createElement("thead"); th.append(tr0); t.append(th);
+  const tb = document.createElement("tbody"); t.append(tb);
+  const lista = linhasVisiveis();
+  const faltam = vendidos.filter((v) => !vigente(v.sku)).length;
+  $("contagem").textContent = custos.length + " custos cadastrados · " + faltam + " SKUs vendidos sem custo";
+  for (const l of lista) {
+    const tr = document.createElement("tr"); if (l.falta) tr.className = "falta"; if (l.antiga) tr.className = "antiga";
+    const td = (el, cls) => { const c = document.createElement("td"); if (cls) c.className = cls; if (typeof el === "string") c.textContent = el; else if (el) c.append(el); tr.append(c); return c; };
+    if (l.falta) {
+      const sp = document.createElement("span"); sp.textContent = l.venda.sku + " "; const tg = document.createElement("span"); tg.className = "tag falta"; tg.textContent = "sem custo"; sp.append(tg);
+      td(sp); td(l.venda.titulo, "desc"); td(""); 
+      const custo = document.createElement("input"); custo.className = "num"; custo.placeholder = "informe"; custo.inputMode = "decimal";
+      custo.addEventListener("change", () => { const v = num(custo.value); if (v === "") return;
+        custos.push({ sku: l.venda.sku, descricao: l.venda.titulo, vigencia_inicio: "2000-01-01", preco_compra: v, frete_compra: 0, ipi_compra: 0, icms_compra: 12, icms_frete_compra: 0, acrescimos_desc_nf: 0, origem_mercadoria: "0", importacao_propria: "" });
+        marcarSujo(); render(); });
+      td(custo); for (let i = 0; i < 7; i++) td("");
+      td(fmtVenda(l.venda)); td("");
+    } else {
+      const r = l.row;
+      td(input(r, "sku", "txt")); td(input(r, "descricao", "txt"), "desc"); td(input(r, "vigencia_inicio", "data"));
+      for (const c of ["preco_compra", "frete_compra", "ipi_compra", "icms_compra", "icms_frete_compra", "acrescimos_desc_nf"]) td(input(r, c, "num"));
+      td(input(r, "origem_mercadoria", "origem")); td(input(r, "importacao_propria", "imp"));
+      td(l.venda ? fmtVenda(l.venda) : "–");
+      const acoes = document.createElement("span");
+      if (!l.antiga) { const b = document.createElement("button"); b.className = "link"; b.textContent = "Novo custo a partir de…"; b.title = "Cria uma nova vigência e mantém o custo antigo para as vendas anteriores";
+        b.onclick = () => { const d = prompt("O novo custo vale a partir de qual data? (AAAA-MM-DD)", hoje()); if (!d) return; custos.push({ ...r, vigencia_inicio: d }); $("verHist").checked = true; marcarSujo(); render(); };
+        acoes.append(b, document.createTextNode(" · ")); }
+      const x = document.createElement("button"); x.className = "link"; x.textContent = "Excluir"; x.onclick = () => { if (confirm("Excluir esta linha de custo de " + r.sku + "?")) { custos.splice(custos.indexOf(r), 1); marcarSujo(); render(); } };
+      acoes.append(x); td(acoes);
+    }
+    tb.append(tr);
+  }
+}
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const fmtVenda = (v) => v.qtd_90d + " un · " + BRL.format(v.fat_90d);
+
+// ---------- mapa ----------
+function renderMapa() {
+  const t = $("tMapa"); t.replaceChildren();
+  const tr0 = document.createElement("tr"); ["Canal", "Conta", "SKU do anúncio", "SKU da base", "Quantidade", ""].forEach((c) => { const th = document.createElement("th"); th.textContent = c; tr0.append(th); });
+  const th = document.createElement("thead"); th.append(tr0); t.append(th);
+  const tb = document.createElement("tbody"); t.append(tb);
+  for (const r of mapa) {
+    const tr = document.createElement("tr");
+    for (const [c, tipo] of [["canal", "txt"], ["conta", "txt"], ["sku_anuncio", "txt"], ["sku_base", "txt"], ["quantidade", "num"]]) { const td = document.createElement("td"); td.append(input(r, c, tipo)); tr.append(td); }
+    const td = document.createElement("td"); const x = document.createElement("button"); x.className = "link"; x.textContent = "Excluir"; x.onclick = () => { mapa.splice(mapa.indexOf(r), 1); marcarSujo(); renderMapa(); }; td.append(x); tr.append(td);
+    tb.append(tr);
+  }
+}
+
+// ---------- colar ----------
+function aplicarColagem() {
+  let n = 0, novos = 0;
+  for (const linha of $("colagem").value.split(/\r?\n/)) {
+    const c = linha.split("\t").map((x) => x.trim()); if (!c[0] || num(c[1]) === "") continue;
+    let r = vigente(c[0]);
+    if (!r) { const v = vendidos.find((x) => x.sku.toUpperCase() === c[0].toUpperCase());
+      r = { sku: c[0], descricao: c[4] || (v ? v.titulo : ""), vigencia_inicio: "2000-01-01", preco_compra: 0, frete_compra: 0, ipi_compra: 0, icms_compra: 12, icms_frete_compra: 0, acrescimos_desc_nf: 0, origem_mercadoria: "0", importacao_propria: "" };
+      custos.push(r); novos++; }
+    r.preco_compra = num(c[1]); if (c[2] && num(c[2]) !== "") r.ipi_compra = num(c[2]); if (c[3] && num(c[3]) !== "") r.icms_compra = num(c[3]); if (c[4]) r.descricao = c[4];
+    n++;
+  }
+  $("msgColagem").textContent = n + " SKUs aplicados (" + novos + " novos). Confira na aba Produtos e custos e clique em Salvar.";
+  if (n) { marcarSujo(); render(); }
+}
+
+// ---------- salvar ----------
+async function salvar() {
+  const sem = custos.filter((r) => !r.sku || r.preco_compra === "" || r.preco_compra == null);
+  if (sem.length) { $("msg").textContent = "Há linhas sem SKU ou sem custo de compra."; $("msg").className = "erro"; return; }
+  $("salvar").disabled = true; $("msg").textContent = "Salvando…"; $("msg").className = "sub";
+  try {
+    const linhas = custos.map((r) => { const o = { ...r }; for (const k of PCT) o[k] = o[k] === "" || o[k] == null ? "" : +(num(o[k]) / 100).toFixed(6); if (!o.vigencia_inicio) o.vigencia_inicio = "2000-01-01"; return o; })
+      .sort((a, b) => a.sku.localeCompare(b.sku) || a.vigencia_inicio.localeCompare(b.vigencia_inicio));
+    await gravarArquivo("dados/custos.csv", toCSV(COLS, linhas), "Custos atualizados pela página de cadastro");
+    await gravarArquivo("dados/sku_mapa.csv", toCSV(["canal", "conta", "sku_anuncio", "sku_base", "quantidade"], mapa.filter((m) => m.sku_anuncio && m.sku_base)), "Mapa de SKUs atualizado pela página de cadastro");
+    let extra = "";
+    if ($("recalcular").checked) {
+      const r = await gh("/actions/workflows/diario.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main", inputs: {} }) });
+      extra = r.ok ? " O painel será recalculado em alguns minutos." : " Não consegui disparar o recálculo (confira a permissão Actions do token).";
+    }
+    sujo = false; $("msg").textContent = "Salvo." + extra; $("msg").className = "ok";
+  } catch (e) {
+    $("msg").textContent = "Erro ao salvar: " + e.message + ". Recarregue a página e tente de novo."; $("msg").className = "erro"; $("salvar").disabled = false;
+  }
+}
+
+// ---------- eventos ----------
+document.querySelectorAll(".abas button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".abas button").forEach((x) => x.classList.toggle("on", x === b));
+  ["custos", "mapa", "colar"].forEach((a) => $("aba-" + a).classList.toggle("oculto", a !== b.dataset.aba));
+}));
+["busca", "soFalta", "verHist"].forEach((id) => $(id).addEventListener("input", render));
+$("novo").onclick = () => { custos.push({ sku: "", descricao: "", vigencia_inicio: "2000-01-01", preco_compra: "", frete_compra: 0, ipi_compra: 0, icms_compra: 12, icms_frete_compra: 0, acrescimos_desc_nf: 0, origem_mercadoria: "0", importacao_propria: "" }); $("busca").value = ""; $("soFalta").checked = false; marcarSujo(); render(); };
+$("novoMapa").onclick = () => { mapa.push({ canal: "*", conta: "*", sku_anuncio: "", sku_base: "", quantidade: 1 }); marcarSujo(); renderMapa(); };
+$("aplicarColagem").onclick = aplicarColagem;
+$("salvar").onclick = salvar;
+$("sair").onclick = () => { localStorage.removeItem("gh_token_custos"); location.reload(); };
+window.addEventListener("beforeunload", (e) => { if (sujo) { e.preventDefault(); e.returnValue = ""; } });
+$("flogin").addEventListener("submit", async (e) => {
+  e.preventDefault(); token = $("token").value.trim(); $("msgLogin").textContent = "Verificando…";
+  try { const r = await gh(""); if (!r.ok) throw new Error("token sem acesso ao repositório " + REPO); localStorage.setItem("gh_token_custos", token); iniciar(); }
+  catch (err) { $("msgLogin").textContent = "Não funcionou: " + err.message; $("msgLogin").className = "erro"; }
+});
+async function iniciar() {
+  $("login").classList.add("oculto"); $("app").classList.remove("oculto");
+  try { await carregar(); } catch (e) { $("msg").textContent = "Erro ao carregar: " + e.message; $("msg").className = "erro"; }
+}
+if (token) iniciar();
+</script>
+</body>
+</html>
