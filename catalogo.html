@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Catálogo · Hub BNC</title>
+<script>if (localStorage.getItem("painel_tema") === "dark") document.documentElement.dataset.theme = "dark";</script>
+<style>
+:root { color-scheme: light; --page:#f9f9f9; --surface:#fff; --ink:#191919; --ink-2:#666; --grid:#e7e7e7;
+  --border:rgba(11,11,11,.10); --wash:rgba(11,11,11,.04); --accent:#257de0; --critical:#dc3c3d; --warning:#c98a00; --good:#006c10; }
+:root[data-theme="dark"] { color-scheme: dark; --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink-2:#9c9c9c;
+  --grid:#303030; --border:rgba(255,255,255,.10); --wash:rgba(255,255,255,.05); --accent:#338ced; --good:#53c556; --warning:#e0a92a; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:1280px; margin:0 auto; padding:20px 20px 90px; }
+h1 { font-size:22px; margin:0; font-weight:600; } h2 { font-size:15px; margin:0 0 8px; font-weight:600; }
+.sub { color:var(--ink-2); font-size:13px; margin:0; }
+.cab { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+.cab .acoes { display:flex; gap:14px; align-items:center; }
+.beta { font-size:11px; border:1px solid var(--accent); color:var(--accent); border-radius:6px; padding:1px 6px; vertical-align:middle; margin-left:6px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+input, select, button, textarea { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:6px 8px; }
+button { cursor:pointer; } button:hover { background:var(--wash); }
+button.pri { background:var(--accent); color:#fff; border:none; padding:7px 14px; }
+button.pri:disabled { opacity:.5; cursor:default; }
+button.perigo { color:var(--critical); }
+.link { background:none; border:none; color:var(--accent); padding:0; text-decoration:none; cursor:pointer; }
+.abas { display:flex; gap:4px; border-bottom:1px solid var(--grid); margin-bottom:12px; }
+.abas button { border:none; border-bottom:2px solid transparent; border-radius:0; background:none; padding:8px 12px; color:var(--ink-2); }
+.abas button.on { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
+.filtros { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+.filtros input[type=search] { min-width:280px; flex:1; }
+.resumo { display:flex; gap:26px; flex-wrap:wrap; }
+.resumo b { font-size:22px; display:block; font-variant-numeric:tabular-nums; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th, td { padding:7px 8px; border-bottom:1px solid var(--grid); text-align:left; vertical-align:top; }
+th { color:var(--ink-2); font-weight:500; position:sticky; top:0; background:var(--surface); z-index:1; white-space:nowrap; cursor:pointer; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.mono { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; }
+.comp { display:block; white-space:nowrap; }
+.chip { display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px; margin:2px 4px 0 0; border:1px solid var(--border); white-space:nowrap; }
+.chip.alerta { border-color:var(--warning); color:var(--warning); }
+.chip.erro { border-color:var(--critical); color:var(--critical); }
+.chip.ok { border-color:var(--good); color:var(--good); }
+.foto { width:36px; height:36px; object-fit:contain; border-radius:6px; background:#fff; border:1px solid var(--grid); }
+.rolagem { overflow:auto; max-height:68vh; }
+.oculto { display:none !important; }
+.pag { display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-top:8px; }
+tr.inativo td { opacity:.5; }
+dialog { border:0; border-radius:12px; padding:18px 20px; width:min(760px, 96vw); background:var(--surface); color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.3); }
+dialog h3 { margin:0 0 12px; }
+.campos { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-bottom:12px; }
+.campos label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--ink-2); }
+.linhas-ed td { padding:4px; border:none; }
+.linhas-ed input { width:100%; }
+.salvar { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--border); padding:10px 20px; display:flex; gap:12px; align-items:center; justify-content:center; z-index:5; }
+.erro { color:var(--critical); } .ok { color:var(--good); }
+</style>
+</head>
+<body>
+<main>
+  <div class="cab">
+    <div><h1>Catálogo<span class="beta">beta</span></h1><p class="sub" id="origem">Produtos simples vêm do Bling; kits e variações são do hub.</p></div>
+    <div class="acoes"><span class="sub" id="quem"></span><a class="link oculto" id="lnkPainel" href="index.html">← Painel</a><button class="link" id="sair">Sair</button></div>
+  </div>
+
+  <div class="card"><div class="resumo" id="resumo"></div></div>
+
+  <nav class="abas">
+    <button data-aba="kits" class="on">Kits</button>
+    <button data-aba="grupos">Variações</button>
+    <button data-aba="bling">Produtos do Bling</button>
+  </nav>
+
+  <section id="aba-kits" class="card">
+    <div class="filtros">
+      <input type="search" id="kBusca" placeholder="Buscar kit por nome ou SKU (do kit ou de um componente)">
+      <label class="sub"><input type="checkbox" id="kAlerta"> Só com alerta</label>
+      <span style="flex:1"></span><button class="pri ed" id="kNovo">+ Novo kit</button>
+    </div>
+    <div class="rolagem"><table><thead><tr><th data-o="sku">SKU do kit</th><th data-o="nome" style="min-width:280px">Kit</th><th>Composição (produtos do Bling)</th><th class="num" data-o="estoque">Estoque possível</th><th class="num" data-o="preco">Preço dos itens</th><th>Alertas</th><th></th></tr></thead><tbody id="kLinhas"></tbody></table></div>
+  </section>
+
+  <section id="aba-grupos" class="card oculto">
+    <div class="filtros">
+      <input type="search" id="gBusca" placeholder="Buscar grupo por nome ou SKU (do grupo ou de uma variação)">
+      <label class="sub"><input type="checkbox" id="gAlerta"> Só com alerta</label>
+      <span style="flex:1"></span><button class="pri ed" id="gNovo">+ Novo grupo de variação</button>
+    </div>
+    <div class="rolagem"><table><thead><tr><th data-o="sku">SKU do grupo</th><th data-o="nome" style="min-width:280px">Produto</th><th>Variações</th><th class="num" data-o="estoque">Estoque total</th><th>Alertas</th><th></th></tr></thead><tbody id="gLinhas"></tbody></table></div>
+  </section>
+
+  <section id="aba-bling" class="card oculto">
+    <div class="filtros">
+      <input type="search" id="bBusca" placeholder="Buscar por nome, SKU, marca ou EAN">
+      <select id="bFiltro"><option value="">Todos</option><option value="semEan">Sem EAN</option><option value="semFoto">Sem foto</option><option value="emKit">Usados em kit ou variação</option><option value="soltos">Fora de kits e variações</option><option value="estoque">Com estoque</option></select>
+      <span class="sub" id="bConta"></span>
+    </div>
+    <div class="rolagem"><table><thead><tr><th></th><th data-o="sku">SKU</th><th data-o="nome">Produto</th><th data-o="marca">Marca</th><th>EAN</th><th class="num" data-o="preco">Preço</th><th class="num" data-o="estoque">Estoque</th><th>Usado em</th></tr></thead><tbody id="bLinhas"></tbody></table></div>
+    <div class="pag"><button id="bAnt">‹</button><span class="sub" id="bPag"></span><button id="bProx">›</button></div>
+  </section>
+</main>
+
+<div class="salvar oculto" id="barraSalvar">
+  <span id="msgSalvar" class="sub">Alterações ainda não salvas.</span>
+  <button class="pri" id="bSalvar">Salvar e publicar</button>
+  <button id="bDescartar">Descartar</button>
+</div>
+
+<dialog id="dKit">
+  <h3 id="dkTitulo">Kit</h3>
+  <div class="campos">
+    <label>SKU do kit<input id="dkSku" class="mono"></label>
+    <label style="grid-column:span 2">Nome<input id="dkNome"></label>
+    <label>EAN do kit (opcional)<input id="dkEan" class="mono"></label>
+  </div>
+  <p class="sub" style="margin-bottom:6px">Componentes: produtos simples do Bling e quantidade de cada um no kit.</p>
+  <table class="linhas-ed"><tbody id="dkComp"></tbody></table>
+  <button class="link" id="dkMais" style="margin:6px 0 12px">+ componente</button>
+  <label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dkAtivo" checked> Ativo</label>
+  <p id="dkMsg" class="erro"></p>
+  <div style="display:flex;gap:8px;justify-content:space-between;margin-top:10px">
+    <button class="perigo" id="dkExcluir">Excluir kit</button>
+    <span><button id="dkCancel">Cancelar</button> <button class="pri" id="dkOk">Aplicar</button></span>
+  </div>
+</dialog>
+
+<dialog id="dGrupo">
+  <h3 id="dgTitulo">Grupo de variação</h3>
+  <div class="campos">
+    <label>SKU do grupo<input id="dgSku" class="mono"></label>
+    <label style="grid-column:span 2">Nome do produto<input id="dgNome"></label>
+    <label>Atributo (ex.: Sabor)<input id="dgAtr"></label>
+  </div>
+  <p class="sub" style="margin-bottom:6px">Variações: cada uma é um produto simples do Bling.</p>
+  <table class="linhas-ed"><tbody id="dgItens"></tbody></table>
+  <button class="link" id="dgMais" style="margin:6px 0 12px">+ variação</button>
+  <label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dgAtivo" checked> Ativo</label>
+  <p id="dgMsg" class="erro"></p>
+  <div style="display:flex;gap:8px;justify-content:space-between;margin-top:10px">
+    <button class="perigo" id="dgExcluir">Excluir grupo</button>
+    <span><button id="dgCancel">Cancelar</button> <button class="pri" id="dgOk">Aplicar</button></span>
+  </div>
+</dialog>
+
+<dialog id="dToken">
+  <h3>Token do GitHub para salvar</h3>
+  <p class="sub">O catálogo fica salvo no repositório privado bnc-hub. Use o mesmo token do Cadastro de custos (Contents e Actions: Read and write no bnc-hub). Ele fica só neste navegador.</p>
+  <p><input id="tkValor" type="password" placeholder="github_pat_..." style="width:100%"></p>
+  <p id="tkMsg" class="sub"></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button id="tkCancel">Cancelar</button><button class="pri" id="tkOk">Salvar com este token</button></div>
+</dialog>
+
+<datalist id="listaSkus"></datalist>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const NUM = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const paraB64 = (u8) => { let s = ""; new Uint8Array(u8).forEach((x) => s += String.fromCharCode(x)); return btoa(s); };
+const DONO = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "giovanitperez94-cell";
+const API = "https://api.github.com/repos/" + DONO + "/bnc-hub", ARQ = "dados/hub/catalogo.json";
+
+// ---------- acesso ----------
+let sessao = null; try { sessao = JSON.parse(sessionStorage.getItem("painel_sessao") || localStorage.getItem("painel_sessao")); } catch {}
+if (!sessao || !(sessao.modulos || []).includes("catalogo") || !(sessao.chaves || {}).catalogo) location.replace("index.html");
+async function abrirPacote() {
+  const r = await fetch("modulos/catalogo.json?t=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) throw new Error("O catálogo ainda não foi publicado.");
+  const pac = await r.json();
+  const k = await crypto.subtle.importKey("raw", b64(sessao.chaves.catalogo), "AES-GCM", false, ["decrypt"]);
+  const claro = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(pac.iv) }, k, b64(pac.dados));
+  return JSON.parse(new TextDecoder().decode(claro));
+}
+
+// ---------- dados ----------
+let BLING = {}, CAT = { versao: 1, kits: [], grupos: [] }, ORIGINAL = "", sha = null, sujo = false;
+let token = localStorage.getItem("gh_token_custos") || "";
+const estado = { aba: "kits", ordem: { kits: ["nome", 1], grupos: ["nome", 1], bling: ["nome", 1] }, pagina: 0 };
+const POR_PAG = 200;
+const nomeSku = (s) => (BLING[s] || {}).nome || "";
+const estq = (s) => { const e = (BLING[s] || {}).estoque; return e == null ? null : +e; };
+function estoqueKit(k) {
+  let min = Infinity;
+  for (const c of k.componentes) { const e = estq(c.sku); if (e == null) return null; min = Math.min(min, Math.floor(Math.max(e, 0) / (c.qtd || 1))); }
+  return min === Infinity ? null : min;
+}
+const precoKit = (k) => k.componentes.reduce((t, c) => t + (+((BLING[c.sku] || {}).preco) || 0) * (c.qtd || 1), 0);
+function alertasKit(k) {
+  const a = [];
+  if (!k.componentes.length) a.push(["erro", "sem componentes"]);
+  k.componentes.forEach((c) => { if (!BLING[c.sku]) a.push(["erro", `SKU ${c.sku} não está ativo no Bling`]); });
+  if (BLING[k.sku]) a.push(["alerta", "SKU do kit igual a um produto do Bling"]);
+  if (estoqueKit(k) === 0) a.push(["alerta", "sem estoque"]);
+  if (!k.ean) a.push(["", "sem EAN"]);
+  return a;
+}
+function alertasGrupo(g) {
+  const a = [];
+  g.itens.forEach((i) => { if (!BLING[i.sku]) a.push(["erro", `SKU ${i.sku} não está ativo no Bling`]); });
+  if (g.itens.length < 2) a.push(["alerta", "menos de 2 variações"]);
+  return a;
+}
+function usoPorSku() {
+  const u = {};
+  CAT.kits.forEach((k) => k.componentes.forEach((c) => (u[c.sku] = u[c.sku] || []).push("kit " + k.sku)));
+  CAT.grupos.forEach((g) => g.itens.forEach((i) => (u[i.sku] = u[i.sku] || []).push("variação de " + g.sku)));
+  return u;
+}
+const chips = (a) => a.map(([t, x]) => `<span class="chip ${t}">${esc(x)}</span>`).join("") || `<span class="chip ok">ok</span>`;
+const casa = (txt, q) => !q || txt.toLowerCase().includes(q);
+function ordenar(lista, aba, val) {
+  const [campo, dir] = estado.ordem[aba];
+  return lista.sort((a, b) => { const x = val(a, campo), y = val(b, campo); return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+}
+
+// ---------- tela ----------
+function resumo() {
+  const ak = CAT.kits.filter((k) => alertasKit(k).some((x) => x[0] === "erro")).length;
+  const ag = CAT.grupos.filter((g) => alertasGrupo(g).some((x) => x[0] === "erro")).length;
+  $("resumo").innerHTML = `
+    <div><b>${NUM.format(Object.keys(BLING).length)}</b><span class="sub">produtos ativos no Bling</span></div>
+    <div><b>${CAT.kits.length}</b><span class="sub">kits</span></div>
+    <div><b>${CAT.grupos.length}</b><span class="sub">grupos de variação · ${CAT.grupos.reduce((t, g) => t + g.itens.length, 0)} variações</span></div>
+    <div><b style="color:${ak + ag ? "var(--critical)" : "inherit"}">${ak + ag}</b><span class="sub">com SKU fora do Bling</span></div>`;
+}
+function desenharKits() {
+  const q = $("kBusca").value.trim().toLowerCase(), so = $("kAlerta").checked;
+  let l = CAT.kits.filter((k) => casa([k.sku, k.nome, ...k.componentes.map((c) => c.sku + " " + nomeSku(c.sku))].join(" "), q));
+  if (so) l = l.filter((k) => alertasKit(k).some((x) => x[0]));
+  ordenar(l, "kits", (k, c) => c === "estoque" ? (estoqueKit(k) ?? -1) : c === "preco" ? precoKit(k) : String(k[c] || "").toLowerCase());
+  $("kLinhas").innerHTML = l.map((k) => { const e = estoqueKit(k);
+    return `<tr class="${k.ativo === false ? "inativo" : ""}"><td class="mono">${esc(k.sku)}</td><td>${esc(k.nome)}${k.ean ? `<div class="sub mono">EAN ${esc(k.ean)}</div>` : ""}</td>
+      <td>${k.componentes.map((c) => `<span class="comp"><b>${c.qtd}×</b> <span class="mono">${esc(c.sku)}</span> <span class="sub">${esc(nomeSku(c.sku) || "—")} · estoque ${estq(c.sku) ?? "?"}</span></span>`).join("")}</td>
+      <td class="num">${e == null ? "?" : NUM.format(e)}</td><td class="num">${BRL.format(precoKit(k))}</td>
+      <td>${chips(alertasKit(k))}</td><td><button class="ed" data-k="${esc(k.sku)}">Editar</button></td></tr>`; }).join("")
+    || `<tr><td colspan="7" class="sub">Nenhum kit encontrado.</td></tr>`;
+  $("kLinhas").querySelectorAll("[data-k]").forEach((b) => b.onclick = () => abrirKit(b.dataset.k));
+}
+function desenharGrupos() {
+  const q = $("gBusca").value.trim().toLowerCase(), so = $("gAlerta").checked;
+  let l = CAT.grupos.filter((g) => casa([g.sku, g.nome, ...g.itens.map((i) => i.sku + " " + i.rotulo)].join(" "), q));
+  if (so) l = l.filter((g) => alertasGrupo(g).some((x) => x[0]));
+  const tot = (g) => g.itens.reduce((t, i) => t + Math.max(estq(i.sku) || 0, 0), 0);
+  ordenar(l, "grupos", (g, c) => c === "estoque" ? tot(g) : String(g[c] || "").toLowerCase());
+  $("gLinhas").innerHTML = l.map((g) => `<tr class="${g.ativo === false ? "inativo" : ""}"><td class="mono">${esc(g.sku)}</td><td>${esc(g.nome)}<div class="sub">${esc(g.atributo)}</div></td>
+      <td>${g.itens.map((i) => `<span class="comp">${esc(i.rotulo)} · <span class="mono">${esc(i.sku)}</span> <span class="sub">estoque ${estq(i.sku) ?? "?"}</span></span>`).join("")}</td>
+      <td class="num">${NUM.format(tot(g))}</td><td>${chips(alertasGrupo(g))}</td><td><button class="ed" data-g="${esc(g.sku)}">Editar</button></td></tr>`).join("")
+    || `<tr><td colspan="6" class="sub">Nenhum grupo encontrado.</td></tr>`;
+  $("gLinhas").querySelectorAll("[data-g]").forEach((b) => b.onclick = () => abrirGrupo(b.dataset.g));
+}
+function desenharBling() {
+  const q = $("bBusca").value.trim().toLowerCase(), f = $("bFiltro").value, uso = usoPorSku();
+  let l = Object.entries(BLING).map(([sku, p]) => ({ sku, ...p, uso: uso[sku] || [] }))
+    .filter((p) => casa([p.sku, p.nome, p.marca, ...(p.gtin || [])].join(" "), q));
+  if (f === "semEan") l = l.filter((p) => !(p.gtin || []).length);
+  if (f === "semFoto") l = l.filter((p) => !p.imagem);
+  if (f === "emKit") l = l.filter((p) => p.uso.length);
+  if (f === "soltos") l = l.filter((p) => !p.uso.length);
+  if (f === "estoque") l = l.filter((p) => (+p.estoque || 0) > 0);
+  ordenar(l, "bling", (p, c) => c === "preco" || c === "estoque" ? (+p[c] || 0) : String(p[c] || "").toLowerCase());
+  const pags = Math.max(1, Math.ceil(l.length / POR_PAG)); estado.pagina = Math.min(estado.pagina, pags - 1);
+  $("bConta").textContent = `${NUM.format(l.length)} produtos`; $("bPag").textContent = `página ${estado.pagina + 1} de ${pags}`;
+  $("bLinhas").innerHTML = l.slice(estado.pagina * POR_PAG, (estado.pagina + 1) * POR_PAG).map((p) => `<tr>
+      <td>${p.imagem ? `<img class="foto" loading="lazy" src="${esc(p.imagem)}" alt="">` : ""}</td><td class="mono">${esc(p.sku)}</td><td>${esc(p.nome)}</td>
+      <td>${esc(p.marca)}</td><td class="mono">${esc((p.gtin || []).join(", "))}</td><td class="num">${p.preco != null ? BRL.format(+p.preco) : ""}</td>
+      <td class="num">${p.estoque != null ? NUM.format(+p.estoque) : ""}</td><td>${p.uso.map((u) => `<span class="chip">${esc(u)}</span>`).join("")}</td></tr>`).join("")
+    || `<tr><td colspan="8" class="sub">Nenhum produto encontrado.</td></tr>`;
+}
+function desenhar() { resumo(); desenharKits(); desenharGrupos(); desenharBling(); }
+function irPara(aba) {
+  estado.aba = aba;
+  document.querySelectorAll(".abas button").forEach((b) => b.classList.toggle("on", b.dataset.aba === aba));
+  ["kits", "grupos", "bling"].forEach((a) => $("aba-" + a).classList.toggle("oculto", a !== aba));
+}
+function marcarSujo() { sujo = JSON.stringify(CAT) !== ORIGINAL; $("barraSalvar").classList.toggle("oculto", !sujo); $("msgSalvar").textContent = "Alterações ainda não salvas."; $("msgSalvar").className = "sub"; }
+
+// ---------- edição ----------
+let editando = null;
+const linhaComp = (c = { sku: "", qtd: 1 }) => `<tr><td style="width:150px"><input class="mono csku" list="listaSkus" value="${esc(c.sku)}" placeholder="SKU"></td>
+  <td><span class="sub cnome">${esc(nomeSku(c.sku))}</span></td><td style="width:80px"><input class="cqtd" type="number" min="1" value="${c.qtd}"></td><td style="width:30px"><button class="link perigo crem">✕</button></td></tr>`;
+const linhaItem = (i = { sku: "", rotulo: "" }) => `<tr><td style="width:150px"><input class="mono isku" list="listaSkus" value="${esc(i.sku)}" placeholder="SKU"></td>
+  <td><input class="irot" value="${esc(i.rotulo)}" placeholder="Ex.: Chocolate"></td><td><span class="sub inome">${esc(nomeSku(i.sku))}</span></td><td style="width:30px"><button class="link perigo irem">✕</button></td></tr>`;
+function ligarLinhas(tbody, cls) {
+  tbody.querySelectorAll(`.${cls}sku`).forEach((inp) => inp.oninput = () => { inp.closest("tr").querySelector(`.${cls}nome`).textContent = nomeSku(inp.value.trim()) || (inp.value.trim() ? "não está ativo no Bling" : ""); });
+  tbody.querySelectorAll(`.${cls}rem`).forEach((b) => b.onclick = () => b.closest("tr").remove());
+}
+function skuEmUso(sku, ignorar) {
+  return (CAT.kits.some((k) => k.sku === sku && k !== ignorar) || CAT.grupos.some((g) => g.sku === sku && g !== ignorar));
+}
+function abrirKit(sku) {
+  editando = sku ? CAT.kits.find((k) => k.sku === sku) : null;
+  const k = editando || { sku: "", nome: "", ean: "", componentes: [{ sku: "", qtd: 1 }], ativo: true };
+  $("dkTitulo").textContent = editando ? `Editar kit ${k.sku}` : "Novo kit";
+  $("dkSku").value = k.sku; $("dkNome").value = k.nome; $("dkEan").value = k.ean || ""; $("dkAtivo").checked = k.ativo !== false;
+  $("dkComp").innerHTML = k.componentes.map(linhaComp).join(""); ligarLinhas($("dkComp"), "c");
+  $("dkExcluir").classList.toggle("oculto", !editando); $("dkMsg").textContent = ""; $("dKit").showModal();
+}
+function aplicarKit() {
+  const sku = $("dkSku").value.trim(), nome = $("dkNome").value.trim();
+  const comps = [...$("dkComp").querySelectorAll("tr")].map((tr) => ({ sku: tr.querySelector(".csku").value.trim(), qtd: parseInt(tr.querySelector(".cqtd").value, 10) || 0 })).filter((c) => c.sku);
+  const erro = (t) => $("dkMsg").textContent = t;
+  if (!sku || !nome) return erro("Preencha o SKU e o nome do kit.");
+  if (skuEmUso(sku, editando)) return erro("Já existe um kit ou grupo com esse SKU.");
+  if (BLING[sku]) return erro("Esse SKU já é um produto simples do Bling. Use outro SKU para o kit.");
+  if (!comps.length) return erro("Inclua pelo menos um componente.");
+  if (comps.some((c) => c.qtd < 1)) return erro("A quantidade de cada componente precisa ser pelo menos 1.");
+  const fora = comps.filter((c) => !BLING[c.sku]).map((c) => c.sku);
+  if (fora.length && !confirm(`Estes SKUs não estão ativos no Bling: ${fora.join(", ")}. Salvar mesmo assim?`)) return;
+  const novo = { ...(editando || { origem: "hub" }), sku, nome, ean: $("dkEan").value.trim(), componentes: comps, ativo: $("dkAtivo").checked, alterado_em: new Date().toISOString().slice(0, 16) };
+  if (editando) CAT.kits[CAT.kits.indexOf(editando)] = novo; else CAT.kits.push(novo);
+  $("dKit").close(); marcarSujo(); desenhar();
+}
+function abrirGrupo(sku) {
+  editando = sku ? CAT.grupos.find((g) => g.sku === sku) : null;
+  const g = editando || { sku: "", nome: "", atributo: "Sabor", itens: [{ sku: "", rotulo: "" }, { sku: "", rotulo: "" }], ativo: true };
+  $("dgTitulo").textContent = editando ? `Editar grupo ${g.sku}` : "Novo grupo de variação";
+  $("dgSku").value = g.sku; $("dgNome").value = g.nome; $("dgAtr").value = g.atributo; $("dgAtivo").checked = g.ativo !== false;
+  $("dgItens").innerHTML = g.itens.map(linhaItem).join(""); ligarLinhas($("dgItens"), "i");
+  $("dgExcluir").classList.toggle("oculto", !editando); $("dgMsg").textContent = ""; $("dGrupo").showModal();
+}
+function aplicarGrupo() {
+  const sku = $("dgSku").value.trim(), nome = $("dgNome").value.trim(), atributo = $("dgAtr").value.trim() || "Variação";
+  const itens = [...$("dgItens").querySelectorAll("tr")].map((tr) => ({ sku: tr.querySelector(".isku").value.trim(), rotulo: tr.querySelector(".irot").value.trim() })).filter((i) => i.sku);
+  const erro = (t) => $("dgMsg").textContent = t;
+  if (!sku || !nome) return erro("Preencha o SKU e o nome do produto.");
+  if (skuEmUso(sku, editando)) return erro("Já existe um kit ou grupo com esse SKU.");
+  if (itens.length < 2) return erro("Um grupo precisa de pelo menos 2 variações.");
+  if (itens.some((i) => !i.rotulo)) return erro("Dê um nome a cada variação (ex.: o sabor).");
+  if (new Set(itens.map((i) => i.sku)).size !== itens.length) return erro("Há SKUs repetidos nas variações.");
+  const fora = itens.filter((i) => !BLING[i.sku]).map((i) => i.sku);
+  if (fora.length && !confirm(`Estes SKUs não estão ativos no Bling: ${fora.join(", ")}. Salvar mesmo assim?`)) return;
+  const novo = { ...(editando || { origem: "hub" }), sku, nome, atributo, itens, ativo: $("dgAtivo").checked, alterado_em: new Date().toISOString().slice(0, 16) };
+  if (editando) CAT.grupos[CAT.grupos.indexOf(editando)] = novo; else CAT.grupos.push(novo);
+  $("dGrupo").close(); marcarSujo(); desenhar();
+}
+
+// ---------- salvar (GitHub) ----------
+async function gh(caminho, op = {}) {
+  const r = await fetch(API + caminho, { ...op, headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(op.headers || {}) } });
+  if (!r.ok && r.status !== 404 && r.status !== 409) throw new Error(r.status + " " + (await r.text()).slice(0, 160));
+  return r;
+}
+async function lerRepo() {
+  const r = await gh("/contents/" + ARQ + "?ref=main");
+  if (r.status === 404) return null;
+  const j = await r.json(); return { sha: j.sha, dados: JSON.parse(new TextDecoder().decode(b64(j.content.replace(/\n/g, "")))) };
+}
+async function salvar() {
+  if (!token) { $("dToken").showModal(); return; }
+  $("bSalvar").disabled = true; $("msgSalvar").textContent = "Salvando…"; $("msgSalvar").className = "sub";
+  try {
+    const atual = await lerRepo();
+    if (atual && sha && atual.sha !== sha) throw new Error("o catálogo foi alterado por outra pessoa desde que você abriu. Recarregue a página e refaça a alteração.");
+    const conteudo = paraB64(new TextEncoder().encode(JSON.stringify(CAT, null, 1)));
+    const r = await gh("/contents/" + ARQ, { method: "PUT", body: JSON.stringify({ message: "Catálogo do hub atualizado", content: conteudo, branch: "main", ...(atual ? { sha: atual.sha } : {}) }) });
+    if (!r.ok) throw new Error("não salvou (" + r.status + ")");
+    sha = (await r.json()).content.sha; ORIGINAL = JSON.stringify(CAT); sujo = false;
+    // A gravação dispara sozinha a publicação só do catálogo (publicar-modulo.yml), sem rodar a margem.
+    $("msgSalvar").textContent = "✓ Salvo. Para os outros usuários, aparece em poucos minutos.";
+    $("msgSalvar").className = "ok"; setTimeout(() => !sujo && $("barraSalvar").classList.add("oculto"), 6000);
+  } catch (e) { $("msgSalvar").textContent = "Erro: " + e.message; $("msgSalvar").className = "erro"; }
+  finally { $("bSalvar").disabled = false; }
+}
+
+// ---------- eventos ----------
+document.querySelectorAll(".abas button").forEach((b) => b.onclick = () => irPara(b.dataset.aba));
+["kBusca", "kAlerta"].forEach((id) => $(id).addEventListener("input", desenharKits));
+["gBusca", "gAlerta"].forEach((id) => $(id).addEventListener("input", desenharGrupos));
+["bBusca", "bFiltro"].forEach((id) => $(id).addEventListener("input", () => { estado.pagina = 0; desenharBling(); }));
+$("bAnt").onclick = () => { estado.pagina = Math.max(0, estado.pagina - 1); desenharBling(); };
+$("bProx").onclick = () => { estado.pagina++; desenharBling(); };
+document.querySelectorAll("th[data-o]").forEach((th) => th.onclick = () => {
+  const aba = th.closest("section").id.replace("aba-", ""), o = estado.ordem[aba];
+  estado.ordem[aba] = o[0] === th.dataset.o ? [o[0], -o[1]] : [th.dataset.o, 1]; desenhar();
+});
+$("kNovo").onclick = () => abrirKit(null); $("gNovo").onclick = () => abrirGrupo(null);
+$("dkMais").onclick = () => { $("dkComp").insertAdjacentHTML("beforeend", linhaComp()); ligarLinhas($("dkComp"), "c"); };
+$("dgMais").onclick = () => { $("dgItens").insertAdjacentHTML("beforeend", linhaItem()); ligarLinhas($("dgItens"), "i"); };
+$("dkOk").onclick = aplicarKit; $("dgOk").onclick = aplicarGrupo;
+$("dkCancel").onclick = () => $("dKit").close(); $("dgCancel").onclick = () => $("dGrupo").close();
+$("dkExcluir").onclick = () => { if (confirm(`Excluir o kit ${editando.sku}?`)) { CAT.kits.splice(CAT.kits.indexOf(editando), 1); $("dKit").close(); marcarSujo(); desenhar(); } };
+$("dgExcluir").onclick = () => { if (confirm(`Excluir o grupo ${editando.sku}?`)) { CAT.grupos.splice(CAT.grupos.indexOf(editando), 1); $("dGrupo").close(); marcarSujo(); desenhar(); } };
+$("bSalvar").onclick = salvar;
+$("bDescartar").onclick = () => { if (confirm("Descartar as alterações não salvas?")) { CAT = JSON.parse(ORIGINAL); marcarSujo(); desenhar(); } };
+$("tkCancel").onclick = () => $("dToken").close();
+$("tkOk").onclick = async () => {
+  token = $("tkValor").value.trim(); $("tkMsg").textContent = "Verificando…";
+  try { const r = await gh(""); if (!r.ok) throw new Error("sem acesso ao bnc-hub"); localStorage.setItem("gh_token_custos", token); $("dToken").close(); salvar(); }
+  catch (e) { token = ""; $("tkMsg").textContent = "Não funcionou: " + e.message; $("tkMsg").className = "erro"; }
+};
+$("sair").onclick = () => { ["painel_sessao", "painel_senha", "full_codigos"].forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); location.replace("index.html"); };
+window.addEventListener("beforeunload", (e) => { if (sujo) { e.preventDefault(); e.returnValue = ""; } });
+
+(async () => {
+  if (!sessao) return;
+  $("quem").textContent = sessao.nome;
+  if ((sessao.modulos || []).includes("painel")) $("lnkPainel").classList.remove("oculto");
+  try {
+    const d = await abrirPacote();
+    BLING = d.bling || {}; CAT = d.derivados || CAT;
+    $("origem").textContent = `Produtos simples do Bling (atualizados em ${(d.bling_em || "").replace("T", " ")}); kits e variações do hub.`;
+    if (token) { try { const r = await lerRepo(); if (r) { CAT = r.dados; sha = r.sha; } } catch {} }   // quem edita vê a versão mais recente
+    ORIGINAL = JSON.stringify(CAT);
+    $("listaSkus").innerHTML = Object.entries(BLING).map(([s, p]) => `<option value="${esc(s)}">${esc(p.nome)}</option>`).join("");
+    desenhar();
+  } catch (e) {
+    if (/decrypt|OperationError/i.test(String(e))) return location.replace("index.html");   // chave antiga: entra de novo
+    $("resumo").innerHTML = `<p class="erro">Não foi possível abrir o catálogo: ${esc(e.message || e)}</p>`;
+  }
+})();
+</script>
+</body>
+</html>

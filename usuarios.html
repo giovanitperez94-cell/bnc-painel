@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Usuários do painel</title>
+<script>if (localStorage.getItem("painel_tema") === "dark") document.documentElement.dataset.theme = "dark";</script>
+<style>
+:root { color-scheme: light; --page:#f9f9f9; --surface:#fff; --ink:#191919; --ink-2:#666; --grid:#e7e7e7;
+  --border:rgba(11,11,11,.10); --wash:rgba(11,11,11,.04); --accent:#257de0; --critical:#dc3c3d; --warning:#fbb315; --good:#006c10; }
+:root[data-theme="dark"] { color-scheme: dark; --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink-2:#9c9c9c;
+  --grid:#303030; --border:rgba(255,255,255,.10); --wash:rgba(255,255,255,.05); --accent:#338ced; --good:#53c556; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:1000px; margin:0 auto; padding:24px 20px 80px; }
+h1 { font-size:22px; margin:0; font-weight:600; } h2 { font-size:15px; margin:0 0 8px; font-weight:600; }
+.sub { color:var(--ink-2); font-size:13px; margin:0; }
+.cab { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin-bottom:16px; }
+input, select, button { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:6px 8px; }
+button { cursor:pointer; } button:hover { background:var(--wash); }
+button.pri { background:var(--accent); color:#fff; border:none; padding:8px 14px; }
+button.pri:disabled { opacity:.5; cursor:default; }
+button.perigo { color:var(--critical); }
+.link { background:none; border:none; color:var(--accent); padding:0; text-decoration:none; }
+.barra { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+table { border-collapse:collapse; width:100%; }
+th, td { padding:8px 6px; border-bottom:1px solid var(--grid); text-align:left; vertical-align:top; }
+th { color:var(--ink-2); font-weight:500; font-size:13px; }
+.tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; border:1px solid var(--border); margin:0 4px 4px 0; }
+.grade { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+label.op { display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border:1px solid var(--border); border-radius:8px; }
+label.op input { margin-top:3px; }
+.abas-op { display:flex; flex-wrap:wrap; gap:6px 14px; margin:6px 0 0 26px; }
+.abas-op label { display:flex; gap:5px; align-items:center; font-size:13px; }
+.oculto { display:none !important; }
+.erro { color:var(--critical); } .ok { color:var(--good); }
+form.campos { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+form.campos label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--ink-2); }
+</style>
+</head>
+<body>
+<main>
+  <div class="cab">
+    <div><h1>Usuários do painel</h1><p class="sub">Cada pessoa entra com o próprio usuário e senha e vê só os módulos liberados para a função dela.</p></div>
+    <div><a class="link" href="index.html">← Painel</a></div>
+  </div>
+
+  <div id="passoToken" class="card oculto">
+    <h2>Token do GitHub</h2>
+    <p class="sub" style="margin-bottom:10px">Os usuários ficam salvos no repositório privado <b id="repoNome"></b>. Para salvar, esta página usa o mesmo token do Cadastro de custos (fica só neste navegador).</p>
+    <ol class="sub">
+      <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+      <li>Repository access: <b>Only select repositories → bnc-hub</b></li>
+      <li>Permissions: <b>Contents: Read and write</b> e <b>Actions: Read and write</b></li>
+    </ol>
+    <form id="fToken" class="barra"><input id="token" type="password" placeholder="github_pat_..." style="flex:1;min-width:260px"><button class="pri">Continuar</button><span id="msgToken" class="sub"></span></form>
+  </div>
+
+  <div id="passoSenha" class="card oculto">
+    <h2>Confirme a senha do administrador</h2>
+    <p class="sub" style="margin-bottom:10px">É a senha do usuário <b>admin</b> (a mesma do painel). Ela gera as chaves de acesso de cada módulo e não sai deste navegador.</p>
+    <form id="fSenha" class="barra"><input id="senhaAdmin" type="password" autocomplete="current-password" placeholder="Senha do admin" style="flex:1;min-width:260px"><button class="pri">Continuar</button><span id="msgSenha" class="sub"></span></form>
+  </div>
+
+  <div id="app" class="oculto">
+    <div class="card">
+      <div class="barra" style="justify-content:space-between;margin-top:0">
+        <h2 style="margin:0">Usuários</h2>
+        <button class="pri" id="bNovo">+ Novo usuário</button>
+      </div>
+      <table><thead><tr><th>Usuário</th><th>Acesso</th><th>Alterado em</th><th></th></tr></thead><tbody id="lista"></tbody></table>
+      <p class="sub" style="margin-top:10px">O usuário <b>admin</b> (senha do painel) sempre vê tudo e é o único que acessa esta página.</p>
+    </div>
+
+    <div class="card oculto" id="editor">
+      <h2 id="edTitulo">Novo usuário</h2>
+      <form class="campos" id="fUsuario" autocomplete="off">
+        <label>Usuário (para entrar)<input id="edNome" autocapitalize="none" spellcheck="false" placeholder="ex.: ana"></label>
+        <label><span id="edSenhaRot">Senha (mínimo 12 caracteres, com maiúscula, minúscula, número e símbolo)</span><input id="edSenha" type="password" autocomplete="new-password"></label>
+        <label>Repita a senha<input id="edSenha2" type="password" autocomplete="new-password"></label>
+      </form>
+      <p class="sub" style="margin:14px 0 8px">O que esta pessoa pode ver:</p>
+      <div class="grade">
+        <div>
+          <label class="op"><input type="checkbox" data-mod="painel"><span><b>Painel de margem</b><br><span class="sub">Vendas, custos e margem dos marketplaces</span></span></label>
+          <div class="abas-op" id="edAbas">
+            <label><input type="checkbox" value="geral" checked> Visão geral</label>
+            <label><input type="checkbox" value="pedidos" checked> Pedidos</label>
+            <label><input type="checkbox" value="produtos" checked> Produtos</label>
+            <label><input type="checkbox" value="estados" checked> Estados</label>
+            <label><input type="checkbox" value="promocoes" checked> Promoções</label>
+            <label><input type="checkbox" value="anuncios" checked> Anúncios</label>
+          </div>
+        </div>
+        <label class="op"><input type="checkbox" data-mod="full"><span><b>Conferência Full</b><br><span class="sub">Bipar e imprimir etiquetas do envio ao Full</span></span></label>
+        <label class="op"><input type="checkbox" data-mod="catalogo"><span><b>Catálogo</b> <span class="sub">(beta)</span><br><span class="sub">Produtos do Bling, kits e variações do hub</span></span></label>
+        <label class="op"><input type="checkbox" data-mod="pedidos"><span><b>Pedidos</b> <span class="sub">(beta)</span><br><span class="sub">Consulta dos pedidos de todos os canais</span></span></label>
+        <label class="op"><input type="checkbox" data-mod="custos"><span><b>Cadastro de custos</b><br><span class="sub">Mostra o atalho; para salvar, a pessoa precisa de um token do GitHub</span></span></label>
+      </div>
+      <p class="sub" style="margin-top:10px">As abas do painel de margem são escolhidas por pessoa, mas quem tem o painel recebe os dados dele inteiros: a escolha das abas organiza a tela, não é uma barreira de segurança.
+        Os módulos (painel, conferência) são separados por criptografia.</p>
+      <div class="barra">
+        <button class="pri" id="edOk">Aplicar</button><button id="edCancel">Cancelar</button><span id="edMsg" class="sub"></span>
+      </div>
+    </div>
+
+    <div class="card" style="position:sticky;bottom:0">
+      <div class="barra" style="margin:0">
+        <button class="pri" id="bSalvar" disabled>Salvar e publicar</button>
+        <span id="msg" class="sub">Nenhuma alteração.</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+"use strict";
+const DONO = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "giovanitperez94-cell";
+const REPO = DONO + "/bnc-hub", API = "https://api.github.com/repos/" + REPO, ARQ = "dados/painel/usuarios.json";
+const ITER = 310000, CRIPTO = ["painel", "full", "catalogo", "pedidos"], ABAS = ["geral", "pedidos", "produtos", "estados", "promocoes", "anuncios"];
+const NOMES = { painel: "Painel de margem", full: "Conferência Full", catalogo: "Catálogo", pedidos: "Pedidos", custos: "Cadastro de custos" };
+const ABAS_N = { geral: "Visão geral", pedidos: "Pedidos", produtos: "Produtos", estados: "Estados", promocoes: "Promoções", anuncios: "Anúncios" };
+const $ = (id) => document.getElementById(id);
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const paraB64 = (u8) => { let s = ""; new Uint8Array(u8).forEach((x) => s += String.fromCharCode(x)); return btoa(s); };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- acesso: só o admin ----------
+let sessao = null; try { sessao = JSON.parse(sessionStorage.getItem("painel_sessao") || localStorage.getItem("painel_sessao")); } catch {}
+if (!sessao || !sessao.admin) location.replace("index.html");
+$("repoNome").textContent = REPO;
+
+// ---------- cripto ----------
+async function pbkdf2(senha, sal, iter = ITER) {
+  const base = await crypto.subtle.importKey("raw", te.encode(senha), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: typeof sal === "string" ? te.encode(sal) : sal, iterations: iter, hash: "SHA-256" }, base, 256));
+}
+async function cifrar(bruta, dados) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await crypto.subtle.importKey("raw", bruta, "AES-GCM", false, ["encrypt"]);
+  return { iv: paraB64(iv), dados: paraB64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, dados)) };
+}
+async function decifrar(bruta, pac) {
+  const k = await crypto.subtle.importKey("raw", bruta, "AES-GCM", false, ["decrypt"]);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(pac.iv) }, k, b64(pac.dados)));
+}
+async function hashNome(n) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode(n.trim().toLowerCase())))].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+const chaveModulo = (m, v) => pbkdf2(senhaAdmin, `bnc-painel/${m}/v${v}`);
+async function embrulhar(publicaB64, bruta) {
+  const pub = await crypto.subtle.importKey("spki", b64(publicaB64), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+  return paraB64(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, pub, bruta));
+}
+async function novasChavesDoUsuario(senha) {
+  const par = await crypto.subtle.generateKey({ name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["encrypt", "decrypt"]);
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  const kek = await pbkdf2(senha, sal);
+  return { sal: paraB64(sal), iteracoes: ITER,
+           publica: paraB64(await crypto.subtle.exportKey("spki", par.publicKey)),
+           privada: await cifrar(kek, await crypto.subtle.exportKey("pkcs8", par.privateKey)) };
+}
+
+// ---------- GitHub ----------
+let token = localStorage.getItem("gh_token_custos") || "", sha = null;
+async function gh(caminho, op = {}) {
+  const r = await fetch(API + caminho, { ...op, headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(op.headers || {}) } });
+  if (!r.ok && r.status !== 404) throw new Error(r.status + " " + (await r.text()).slice(0, 200));
+  return r;
+}
+
+// ---------- estado ----------
+let senhaAdmin = "", chaveRotulo = null, dados = null, chaves = {}, nomes = {}, sujo = false, editando = null;
+async function carregar() {
+  const r = await gh("/contents/" + ARQ + "?ref=main");
+  if (r.status === 404) { dados = { versoes: { painel: 1, full: 1, catalogo: 1, pedidos: 1 }, usuarios: {} }; sha = null; }
+  else { const j = await r.json(); sha = j.sha; dados = JSON.parse(td.decode(b64(j.content.replace(/\n/g, "")))); }
+  dados.versoes = Object.assign({ painel: 1, full: 1, catalogo: 1, pedidos: 1 }, dados.versoes || {}); dados.usuarios = dados.usuarios || {};
+}
+async function conferirSenha(senha) {
+  // confere com o painel publicado: a chave derivada tem que abrir o pacote "painel" que está no ar
+  const html = await (await fetch("index.html", { cache: "no-store" })).text();
+  const m = html.match(/<script id="pacote" type="application\/json">([\s\S]*?)<\/script>/);
+  const pub = JSON.parse(m[1].replace(/<\\\//g, "</"));
+  await decifrar(await pbkdf2(senha, `bnc-painel/painel/v${pub.versoes.painel}`), pub.pacotes.painel);
+}
+async function prepararChaves() {
+  chaveRotulo = await pbkdf2(senhaAdmin, "bnc-painel/usuarios/v1");
+  for (const m of CRIPTO) chaves[m] = await chaveModulo(m, dados.versoes[m]);
+  for (const [h, u] of Object.entries(dados.usuarios)) {
+    try { nomes[h] = td.decode(await decifrar(chaveRotulo, u.rotulo)); } catch { nomes[h] = "(nome ilegível)"; }
+  }
+}
+
+// ---------- tela ----------
+function marcar(msg) { sujo = true; $("bSalvar").disabled = false; $("msg").textContent = msg || "Alterações ainda não salvas."; $("msg").className = "sub"; }
+function desenhar() {
+  const linhas = Object.entries(dados.usuarios).sort((a, b) => (nomes[a[0]] || "").localeCompare(nomes[b[0]] || ""));
+  $("lista").innerHTML = linhas.map(([h, u]) => `<tr><td><b>${esc(nomes[h])}</b></td>
+    <td>${(u.modulos || []).map((m) => `<span class="tag">${NOMES[m] || m}</span>`).join("") || '<span class="sub">nenhum</span>'}
+      ${(u.modulos || []).includes("painel") && u.abas && u.abas.length < ABAS.length ? `<div class="sub">Abas: ${u.abas.map((a) => ABAS_N[a]).join(", ")}</div>` : ""}</td>
+    <td class="sub">${esc((u.alterado_em || "").replace("T", " "))}${(() => { const v = new Date(new Date(u.senha_em || u.criado_em || 0).getTime() + 365 * 864e5);
+      const dias = Math.round((v - Date.now()) / 864e5);
+      return `<div class="${dias < 30 ? "erro" : "sub"}">senha ${dias < 0 ? "vencida" : "vence"} em ${v.toLocaleDateString("pt-BR")}</div>`; })()}</td>
+    <td style="text-align:right;white-space:nowrap"><button data-ed="${h}">Editar</button> <button class="perigo" data-ex="${h}">Excluir</button></td></tr>`).join("")
+    || `<tr><td colspan="4" class="sub">Nenhum usuário ainda. Clique em "+ Novo usuário".</td></tr>`;
+  $("lista").querySelectorAll("[data-ed]").forEach((b) => b.onclick = () => abrirEditor(b.dataset.ed));
+  $("lista").querySelectorAll("[data-ex]").forEach((b) => b.onclick = () => excluir(b.dataset.ex));
+}
+function abrirEditor(h) {
+  editando = h || null;
+  const u = h ? dados.usuarios[h] : { modulos: [], abas: null };
+  $("edTitulo").textContent = h ? `Editar ${nomes[h]}` : "Novo usuário";
+  $("edNome").value = h ? nomes[h] : ""; $("edNome").disabled = !!h;
+  $("edSenha").value = $("edSenha2").value = "";
+  $("edSenhaRot").textContent = h ? "Nova senha (deixe em branco para manter)" : "Senha (mínimo 12 caracteres, com maiúscula, minúscula, número e símbolo)";
+  document.querySelectorAll("[data-mod]").forEach((c) => c.checked = (u.modulos || []).includes(c.dataset.mod));
+  document.querySelectorAll("#edAbas input").forEach((c) => c.checked = !u.abas || u.abas.includes(c.value));
+  $("edMsg").textContent = ""; $("editor").classList.remove("oculto"); $("edNome").focus();
+  $("editor").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function revogar(modulos) {
+  // tirar o acesso de alguém: o módulo ganha chave nova, entregue só a quem continua com ele
+  for (const m of modulos) {
+    dados.versoes[m] = (+dados.versoes[m] || 1) + 1;
+    chaves[m] = await chaveModulo(m, dados.versoes[m]);
+    for (const u of Object.values(dados.usuarios))
+      if (u.chaves && u.chaves[m]) u.chaves[m] = { v: dados.versoes[m], dados: await embrulhar(u.publica, chaves[m]) };
+  }
+}
+async function aplicarEditor() {
+  const nome = $("edNome").value.trim().toLowerCase(), s1 = $("edSenha").value, s2 = $("edSenha2").value;
+  const modulos = [...document.querySelectorAll("[data-mod]")].filter((c) => c.checked).map((c) => c.dataset.mod);
+  let abas = [...document.querySelectorAll("#edAbas input")].filter((c) => c.checked).map((c) => c.value);
+  const erro = (t) => { $("edMsg").textContent = t; $("edMsg").className = "erro"; };
+  if (!editando) {
+    if (!/^[a-z0-9._-]{2,30}$/.test(nome)) return erro("Usuário: 2 a 30 letras minúsculas, números, ponto, hífen ou sublinhado, sem espaço.");
+    if (nome === "admin") return erro("O nome admin é reservado.");
+    if (dados.usuarios[await hashNome(nome)]) return erro("Já existe um usuário com esse nome.");
+  }
+  if ((!editando || s1) && !(s1.length >= 12 && /[a-z]/.test(s1) && /[A-Z]/.test(s1) && /\d/.test(s1) && /[^A-Za-z0-9]/.test(s1)))
+    return erro("A senha precisa ter pelo menos 12 caracteres, com letra maiúscula, minúscula, número e símbolo.");
+  if (s1 !== s2) return erro("As senhas não conferem.");
+  if (modulos.includes("painel") && !abas.length) return erro("Escolha pelo menos uma aba do painel de margem.");
+  if (abas.length === ABAS.length) abas = null;
+  $("edMsg").textContent = "Gerando as chaves…"; $("edMsg").className = "sub"; $("edOk").disabled = true;
+  try {
+    const h = editando || await hashNome(nome);
+    const antigo = dados.usuarios[h];
+    const u = antigo ? { ...antigo } : { criado_em: new Date().toISOString().slice(0, 16), rotulo: await cifrar(chaveRotulo, te.encode(nome)) };
+    if (s1) Object.assign(u, await novasChavesDoUsuario(s1), { senha_em: new Date().toISOString().slice(0, 16) });   // senha nova: par de chaves novo
+    u.modulos = modulos; u.abas = modulos.includes("painel") ? abas : null;
+    u.chaves = {};
+    for (const m of CRIPTO) if (modulos.includes(m)) u.chaves[m] = { v: dados.versoes[m], dados: await embrulhar(u.publica, chaves[m]) };
+    u.alterado_em = new Date().toISOString().slice(0, 16);
+    dados.usuarios[h] = u; nomes[h] = nomes[h] || nome;
+    // perdeu algum módulo (ou trocou a senha): troca a chave do módulo para quem ainda tem a antiga
+    const perdeu = CRIPTO.filter((m) => antigo && antigo.chaves && antigo.chaves[m] && (!modulos.includes(m) || s1));
+    if (perdeu.length) await revogar(perdeu);
+    $("editor").classList.add("oculto"); desenhar(); marcar();
+  } catch (e) { erro("Erro: " + (e.message || e)); }
+  finally { $("edOk").disabled = false; }
+}
+async function excluir(h) {
+  if (!confirm(`Excluir o usuário ${nomes[h]}? Ele perde o acesso na próxima publicação.`)) return;
+  const u = dados.usuarios[h]; delete dados.usuarios[h];
+  await revogar(CRIPTO.filter((m) => u.chaves && u.chaves[m]));
+  desenhar(); marcar();
+}
+async function salvar() {
+  $("bSalvar").disabled = true; $("msg").textContent = "Salvando…"; $("msg").className = "sub";
+  try {
+    const conteudo = paraB64(te.encode(JSON.stringify(dados, null, 1)));
+    const r = await gh("/contents/" + ARQ, { method: "PUT", body: JSON.stringify({ message: "Usuários do painel atualizados", content: conteudo, branch: "main", ...(sha ? { sha } : {}) }) });
+    if (!r.ok) throw new Error("não salvou (" + r.status + ")");
+    sha = (await r.json()).content.sha; sujo = false;
+    const d = await gh("/actions/workflows/diario.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main", inputs: { rapido: "true" } }) });
+    $("msg").innerHTML = d.ok ? "✓ Salvo. O painel está sendo publicado com os novos acessos (leva uns 5 minutos)."
+      : "✓ Salvo. Os novos acessos entram no ar na próxima atualização do painel (o token não tem permissão para publicar agora).";
+    $("msg").className = "ok";
+  } catch (e) { $("msg").textContent = "Erro ao salvar: " + e.message; $("msg").className = "erro"; $("bSalvar").disabled = false; }
+}
+
+// ---------- fluxo ----------
+async function passoSenha() { $("passoToken").classList.add("oculto"); $("passoSenha").classList.remove("oculto"); $("senhaAdmin").focus(); }
+$("fToken").onsubmit = async (e) => {
+  e.preventDefault(); token = $("token").value.trim(); $("msgToken").textContent = "Verificando…";
+  try { const r = await gh(""); if (!r.ok) throw new Error("sem acesso ao " + REPO); localStorage.setItem("gh_token_custos", token); passoSenha(); }
+  catch (err) { $("msgToken").textContent = "Não funcionou: " + err.message; $("msgToken").className = "erro"; }
+};
+$("fSenha").onsubmit = async (e) => {
+  e.preventDefault(); $("msgSenha").textContent = "Conferindo…"; $("msgSenha").className = "sub";
+  const s = $("senhaAdmin").value;
+  try { await conferirSenha(s); } catch { $("msgSenha").textContent = "Senha incorreta."; $("msgSenha").className = "erro"; return; }
+  senhaAdmin = s;
+  try { await carregar(); await prepararChaves(); }
+  catch (err) { $("msgSenha").textContent = "Erro ao carregar os usuários: " + err.message; $("msgSenha").className = "erro"; return; }
+  $("passoSenha").classList.add("oculto"); $("app").classList.remove("oculto"); desenhar();
+};
+$("bNovo").onclick = () => abrirEditor(null);
+$("edCancel").onclick = () => $("editor").classList.add("oculto");
+$("edOk").onclick = aplicarEditor;
+$("bSalvar").onclick = salvar;
+document.querySelector('[data-mod="painel"]').addEventListener("change", (e) => $("edAbas").style.opacity = e.target.checked ? 1 : .4);
+window.addEventListener("beforeunload", (e) => { if (sujo) { e.preventDefault(); e.returnValue = ""; } });
+if (sessao && sessao.admin) { if (token) passoSenha(); else $("passoToken").classList.remove("oculto"); }
+</script>
+</body>
+</html>

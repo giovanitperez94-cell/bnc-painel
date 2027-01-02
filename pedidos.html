@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pedidos · Hub BNC</title>
+<script>if (localStorage.getItem("painel_tema") === "dark") document.documentElement.dataset.theme = "dark";</script>
+<style>
+:root { color-scheme: light; --page:#f9f9f9; --surface:#fff; --ink:#191919; --ink-2:#666; --grid:#e7e7e7;
+  --border:rgba(11,11,11,.10); --wash:rgba(11,11,11,.04); --accent:#257de0; --critical:#dc3c3d; --warning:#c98a00; --good:#006c10; }
+:root[data-theme="dark"] { color-scheme: dark; --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink-2:#9c9c9c;
+  --grid:#303030; --border:rgba(255,255,255,.10); --wash:rgba(255,255,255,.05); --accent:#338ced; --good:#53c556; --warning:#e0a92a; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:1280px; margin:0 auto; padding:20px 20px 90px; }
+h1 { font-size:22px; margin:0; font-weight:600; } h2 { font-size:15px; margin:0 0 8px; font-weight:600; }
+.sub { color:var(--ink-2); font-size:13px; margin:0; }
+.cab { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+.cab .acoes { display:flex; gap:14px; align-items:center; }
+.beta { font-size:11px; border:1px solid var(--accent); color:var(--accent); border-radius:6px; padding:1px 6px; vertical-align:middle; margin-left:6px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+input, select, button, textarea { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:6px 8px; }
+button { cursor:pointer; } button:hover { background:var(--wash); }
+button.pri { background:var(--accent); color:#fff; border:none; padding:7px 14px; }
+button.pri:disabled { opacity:.5; cursor:default; }
+button.perigo { color:var(--critical); }
+.link { background:none; border:none; color:var(--accent); padding:0; text-decoration:none; cursor:pointer; }
+.abas { display:flex; gap:4px; border-bottom:1px solid var(--grid); margin-bottom:12px; }
+.abas button { border:none; border-bottom:2px solid transparent; border-radius:0; background:none; padding:8px 12px; color:var(--ink-2); }
+.abas button.on { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
+.filtros { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+.filtros input[type=search] { min-width:280px; flex:1; }
+.resumo { display:flex; gap:26px; flex-wrap:wrap; }
+.resumo b { font-size:22px; display:block; font-variant-numeric:tabular-nums; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th, td { padding:7px 8px; border-bottom:1px solid var(--grid); text-align:left; vertical-align:top; }
+th { color:var(--ink-2); font-weight:500; position:sticky; top:0; background:var(--surface); z-index:1; white-space:nowrap; cursor:pointer; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.mono { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; }
+.comp { display:block; white-space:nowrap; }
+.chip { display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px; margin:2px 4px 0 0; border:1px solid var(--border); white-space:nowrap; }
+.chip.alerta { border-color:var(--warning); color:var(--warning); }
+.chip.erro { border-color:var(--critical); color:var(--critical); }
+.chip.ok { border-color:var(--good); color:var(--good); }
+.foto { width:36px; height:36px; object-fit:contain; border-radius:6px; background:#fff; border:1px solid var(--grid); }
+.rolagem { overflow:auto; max-height:68vh; }
+.oculto { display:none !important; }
+.pag { display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-top:8px; }
+tr.inativo td { opacity:.5; }
+dialog { border:0; border-radius:12px; padding:18px 20px; width:min(760px, 96vw); background:var(--surface); color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.3); }
+dialog h3 { margin:0 0 12px; }
+.campos { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-bottom:12px; }
+.campos label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--ink-2); }
+.linhas-ed td { padding:4px; border:none; }
+.linhas-ed input { width:100%; }
+.salvar { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--border); padding:10px 20px; display:flex; gap:12px; align-items:center; justify-content:center; z-index:5; }
+.erro { color:var(--critical); } .ok { color:var(--good); }
+</style>
+<style>
+.layout { display:grid; grid-template-columns: 250px 1fr; gap:14px; align-items:start; }
+.pastas { position:sticky; top:10px; max-height:calc(100vh - 20px); overflow:auto; padding:10px 8px; }
+.pastas h3 { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-2); margin:12px 8px 4px; display:flex; justify-content:space-between; cursor:pointer; }
+.pastas h3:first-child { margin-top:2px; }
+.pasta { display:flex; align-items:center; gap:8px; width:100%; border:none; background:none; text-align:left; padding:4px 8px; border-radius:6px; font-size:13px; }
+.pasta:hover { background:var(--wash); }
+.pasta.on { background:var(--wash); font-weight:600; }
+.pasta .n { margin-left:auto; font-variant-numeric:tabular-nums; color:var(--ink-2); font-size:12px; }
+.cor { width:10px; height:10px; border-radius:3px; flex:none; border:1px solid var(--border); }
+.selo { display:inline-block; font-size:11px; padding:1px 7px; border-radius:6px; color:#fff; white-space:nowrap; }
+.itens div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:420px; }
+.flags span { display:inline-block; font-size:10px; font-weight:700; width:17px; height:17px; line-height:17px; text-align:center; border-radius:4px; margin-right:2px; background:var(--wash); color:var(--ink-2); }
+.flags span.on { background:#006c10; color:#fff; }
+.topo { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+.topo input[type=search] { flex:1; min-width:260px; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .pastas { position:static; max-height:none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="cab">
+    <div><h1>Pedidos<span class="beta">beta</span></h1><p class="sub" id="origem">Consulta dos pedidos de todos os canais (vindos do BaseLinker), atualizada a cada 5 minutos.</p></div>
+    <div class="acoes"><span class="sub" id="quem"></span><a class="link oculto" id="lnkPainel" href="index.html">← Painel</a><button class="link" id="sair">Sair</button></div>
+  </div>
+  <div class="layout">
+    <nav class="card pastas" id="pastas"></nav>
+    <section>
+      <div class="card">
+        <div class="topo">
+          <input type="search" id="busca" placeholder="Buscar por número do pedido (canal ou BaseLinker) ou SKU">
+          <select id="fonte"><option value="">Todos os canais</option></select>
+          <select id="periodo"><option value="">Qualquer data</option><option value="1">Hoje</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select>
+          <span class="sub" id="total"></span>
+        </div>
+        <div class="rolagem"><table>
+          <thead><tr><th>Número</th><th>Canal</th><th>Itens</th><th class="num">Total</th><th>Status / entrega</th><th>Data</th></tr></thead>
+          <tbody id="linhas"><tr><td colspan="6" class="sub">Carregando…</td></tr></tbody>
+        </table></div>
+        <div class="pag"><button id="ant">‹</button><span class="sub" id="pag"></span><button id="prox">›</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const NUVEM = {"url": "https://czukiapumanacukvlqxl.supabase.co/", "chave": "sb_publishable_BK4-3HW5kPGlsWXgHhzIVQ_m8Gh2mW1"};
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const POR_PAG = 50;
+const GRUPOS_FILA = ["1 Novos pedidos", "2 Faturamento", "3 Separação", "4 Expedição"];
+// Piloto Amazon: pedidos vindos direto da Amazon (tabela canal_pedidos), sem a BaseLinker.
+const AMZ = [
+  ["enviar", "Para enviar", "status_canal=in.(Unshipped,PartiallyShipped)"],
+  ["coleta", "Aguardando coleta", "status_canal=eq.Shipped&easy_ship=in.(PendingPickUp,PendingDropOff)"],
+  ["transito", "Em trânsito", "easy_ship=in.(PickedUp,DroppedOff,AtOriginFC,AtDestinationFC,OutForDelivery)"],
+  ["entregues", "Entregues", "easy_ship=eq.Delivered"],
+  ["problemas", "Devoluções e problemas", "easy_ship=in.(RejectedByBuyer,Undeliverable,ReturningToSeller,ReturnedToSeller,Lost,Damaged)"],
+  ["pendentes", "Não pagos", "status_canal=eq.Pending"],
+  ["cancelados", "Cancelados", "status_canal=eq.Canceled"],
+  ["todos", "Todos", ""],
+];
+const AMZ_STATUS = { Pending: "Não pago", Unshipped: "Para enviar", PartiallyShipped: "Enviado em parte", Shipped: "Enviado", Canceled: "Cancelado", Unfulfillable: "Não atendível" };
+const AMZ_EASY = { PendingSchedule: "agendar coleta", PendingPickUp: "aguardando coleta", PendingDropOff: "aguardando postagem", LabelCanceled: "etiqueta cancelada",
+  PickedUp: "coletado", DroppedOff: "postado", AtOriginFC: "no centro de origem", AtDestinationFC: "no centro de destino", OutForDelivery: "saiu para entrega",
+  Delivered: "entregue", RejectedByBuyer: "recusado", Undeliverable: "não entregue", ReturningToSeller: "voltando", ReturnedToSeller: "devolvido", Lost: "extraviado", Damaged: "avariado" };
+const AMZ_COR = { Pending: "#999999", Unshipped: "#c98a00", PartiallyShipped: "#c98a00", Shipped: "#257de0", Canceled: "#dc3c3d" };
+let CONT_AMZ = {}, COMP = {};
+
+let sessao = null; try { sessao = JSON.parse(sessionStorage.getItem("painel_sessao") || localStorage.getItem("painel_sessao")); } catch {}
+if (!sessao || !(sessao.modulos || []).includes("pedidos") || !(sessao.chaves || {}).pedidos) location.replace("index.html");
+
+let token = "", STATUS = [], FONTES = {}, CONT = {}, fechados = JSON.parse(localStorage.getItem("pedidos_fechados") || '["6 Fulfillment","7 Cancelados","8 Outros"]');
+const estado = { pasta: { tipo: "fila" }, pagina: 0 };
+
+async function gerarToken() {
+  const k = await crypto.subtle.importKey("raw", b64(sessao.chaves.pedidos), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("bnc-hub/supabase/v1")));
+  token = [...sig].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+async function api(caminho, op = {}) {
+  const h = { apikey: NUVEM.chave, "x-hub-pedidos": token, "Content-Type": "application/json", ...(op.headers || {}) };
+  if (!NUVEM.chave.startsWith("sb_")) h.Authorization = "Bearer " + NUVEM.chave;
+  const r = await fetch(NUVEM.url.replace(/\/$/, "") + "/rest/v1/" + caminho, { ...op, headers: h });
+  if (!r.ok) throw new Error(r.status + " " + (await r.text()).slice(0, 160));
+  const t = await r.text();
+  return { dados: t ? JSON.parse(t) : null, total: +((r.headers.get("content-range") || "").split("/")[1] || 0) };
+}
+function corTexto(c) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(c || ""); if (!m) return "#fff";
+  const n = parseInt(m[1], 16), l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return l > 0.6 ? "#191919" : "#fff";
+}
+const nomeGrupo = (g) => g.replace(/^\d+ /, "");
+const statusDe = (id) => STATUS.find((s) => s.id === id) || { nome: "?", cor: "#999", grupo: "8 Outros" };
+const fonteDe = (p) => FONTES[p.fonte_tipo + ":" + p.fonte_id] || p.fonte_tipo || "";
+function quando(d) {
+  if (!d) return "";
+  const t = new Date(d), min = Math.round((Date.now() - t) / 60000);
+  const hora = t.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return min < 60 ? `${hora} <span class="sub">(há ${min} min)</span>` : min < 1440 ? `${hora} <span class="sub">(há ${Math.round(min / 60)} h)</span>` : hora;
+}
+
+function desenharPastas() {
+  const grupos = {};
+  STATUS.forEach((s) => (grupos[s.grupo] = grupos[s.grupo] || []).push(s));
+  const fila = STATUS.filter((s) => GRUPOS_FILA.includes(s.grupo)).reduce((t, s) => t + (CONT[s.id] || 0), 0);
+  const on = (t, v) => estado.pasta.tipo === t && (v === undefined || estado.pasta.valor === v) ? "on" : "";
+  let h = `<button class="pasta ${on("fila")}" data-t="fila"><b>Fila de trabalho</b><span class="n">${fila}</span></button>
+           <button class="pasta ${on("todos")}" data-t="todos">Todos os pedidos<span class="n">${Object.values(CONT).reduce((a, b) => a + b, 0)}</span></button>`;
+  for (const g of Object.keys(grupos).sort()) {
+    const n = grupos[g].reduce((t, s) => t + (CONT[s.id] || 0), 0), fechado = fechados.includes(g);
+    h += `<h3 data-g="${esc(g)}"><span>${esc(nomeGrupo(g))} (${n})</span><span>${fechado ? "▸" : "▾"}</span></h3>`;
+    if (!fechado) h += `<button class="pasta ${on("grupo", g)}" data-t="grupo" data-v="${esc(g)}"><i>Todos de ${esc(nomeGrupo(g).toLowerCase())}</i><span class="n">${n}</span></button>`
+      + grupos[g].map((s) => `<button class="pasta ${on("status", s.id)}" data-t="status" data-v="${s.id}"><span class="cor" style="background:${esc(s.cor)}"></span>${esc(s.nome)}<span class="n">${CONT[s.id] || 0}</span></button>`).join("");
+  }
+  const fa = fechados.includes("amazon");
+  h += `<h3 data-g="amazon"><span>Amazon direto · piloto</span><span>${fa ? "▸" : "▾"}</span></h3>`;
+  if (!fa) h += AMZ.map(([k, nome]) => `<button class="pasta ${on("amz", k)}" data-t="amz" data-v="${k}">${esc(nome)}<span class="n">${CONT_AMZ[k] ?? ""}</span></button>`).join("")
+    + `<button class="pasta ${on("comp")}" data-t="comp"><i>Comparativo com a BaseLinker</i><span class="n">${COMP.dif ?? ""}</span></button>`;
+  $("pastas").innerHTML = h;
+  $("pastas").querySelectorAll("h3").forEach((el) => el.onclick = () => {
+    const g = el.dataset.g; fechados = fechados.includes(g) ? fechados.filter((x) => x !== g) : [...fechados, g];
+    localStorage.setItem("pedidos_fechados", JSON.stringify(fechados)); desenharPastas();
+  });
+  $("pastas").querySelectorAll(".pasta").forEach((b) => b.onclick = () => {
+    const t = b.dataset.t; estado.pasta = { tipo: t, valor: t === "status" ? +b.dataset.v : b.dataset.v }; estado.pagina = 0; desenharPastas(); carregar();
+  });
+}
+
+function filtroStatus() {
+  const p = estado.pasta;
+  if (p.tipo === "status") return `&status_id=eq.${p.valor}`;
+  const ids = p.tipo === "fila" ? STATUS.filter((s) => GRUPOS_FILA.includes(s.grupo)) : p.tipo === "grupo" ? STATUS.filter((s) => s.grupo === p.valor) : null;
+  return ids ? `&status_id=in.(${ids.map((s) => s.id).join(",") || 0})` : "";
+}
+let pedidoAtual = 0;
+async function carregar() {
+  const meu = ++pedidoAtual;
+  $("fonte").classList.toggle("oculto", ["amz", "comp"].includes(estado.pasta.tipo));
+  if (estado.pasta.tipo === "amz") return carregarAmazon(meu);
+  if (estado.pasta.tipo === "comp") return carregarComparativo(meu);
+  let q = "pedidos?select=order_id,numero_loja,fonte_tipo,fonte_id,status_id,data_pedido,data_status,entrega,total,itens,pago,tem_etiqueta,separado,embalado,confirmado"
+    + filtroStatus() + `&order=data_pedido.desc&limit=${POR_PAG}&offset=${estado.pagina * POR_PAG}`;
+  const f = $("fonte").value; if (f) { const [t, i] = f.split(":"); q += `&fonte_tipo=eq.${encodeURIComponent(t)}&fonte_id=eq.${i}`; }
+  const d = $("periodo").value; if (d) { const ini = new Date(); ini.setHours(0, 0, 0, 0); ini.setDate(ini.getDate() - (+d - 1)); q += `&data_pedido=gte.${ini.toISOString()}`; }
+  const b = $("busca").value.trim();
+  if (b) {
+    const alt = [`numero_loja.ilike.*${b.replace(/[(),*]/g, "")}*`]; if (/^\d+$/.test(b)) alt.push(`order_id.eq.${b}`);
+    alt.push(`itens.cs.${encodeURIComponent(JSON.stringify([{ sku: b }]))}`);
+    q += `&or=(${alt.join(",")})`;
+  }
+  try {
+    const r = await api(q, { headers: { Prefer: "count=exact" } });
+    if (meu !== pedidoAtual) return;
+    const pags = Math.max(1, Math.ceil(r.total / POR_PAG));
+    $("total").textContent = `${r.total.toLocaleString("pt-BR")} pedidos`; $("pag").textContent = `página ${estado.pagina + 1} de ${pags}`;
+    $("ant").disabled = estado.pagina === 0; $("prox").disabled = estado.pagina + 1 >= pags;
+    $("linhas").innerHTML = r.dados.map((p) => { const s = statusDe(p.status_id);
+      return `<tr><td><b class="mono">${esc(p.numero_loja || "—")}</b><div class="sub mono">BL ${p.order_id}</div></td>
+        <td>${esc(fonteDe(p))}</td>
+        <td class="itens">${(p.itens || []).map((i) => `<div title="${esc(i.nome)}"><b>${+i.qtd}×</b> ${esc(i.nome)} <span class="sub mono">${esc(i.sku || "")}</span></div>`).join("")}</td>
+        <td class="num">${BRL.format(+p.total || 0)}</td>
+        <td><span class="selo" style="background:${esc(s.cor)};color:${corTexto(s.cor)}">${esc(s.nome)}</span><div class="sub">${esc(p.entrega || "")}</div>
+          <div class="flags"><span class="${p.pago > 0 ? "on" : ""}" title="Pago">$</span><span class="${p.tem_etiqueta ? "on" : ""}" title="Etiqueta gerada">E</span><span class="${p.separado ? "on" : ""}" title="Separado">S</span><span class="${p.embalado ? "on" : ""}" title="Embalado">B</span></div></td>
+        <td>${quando(p.data_pedido)}${p.data_status ? `<div class="sub">no status: ${quando(p.data_status)}</div>` : ""}</td></tr>`; }).join("")
+      || `<tr><td colspan="6" class="sub">Nenhum pedido aqui.</td></tr>`;
+  } catch (e) { $("linhas").innerHTML = `<tr><td colspan="6" class="erro">Erro ao carregar: ${esc(e.message)}</td></tr>`; }
+}
+function paginar(total) {
+  const pags = Math.max(1, Math.ceil(total / POR_PAG));
+  $("total").textContent = `${total.toLocaleString("pt-BR")} pedidos`; $("pag").textContent = `página ${estado.pagina + 1} de ${pags}`;
+  $("ant").disabled = estado.pagina === 0; $("prox").disabled = estado.pagina + 1 >= pags;
+}
+function filtroPeriodo(campo) {
+  const d = $("periodo").value; if (!d) return "";
+  const ini = new Date(); ini.setHours(0, 0, 0, 0); ini.setDate(ini.getDate() - (+d - 1)); return `&${campo}=gte.${ini.toISOString()}`;
+}
+async function carregarAmazon(meu) {
+  const f = (AMZ.find((a) => a[0] === estado.pasta.valor) || AMZ[7])[2];
+  let q = "canal_pedidos?select=pedido_id,status_canal,easy_ship,nivel_envio,nf_status,uf,data_pedido,prazo_envio,total,itens,n_itens,prime,empresa"
+    + "&canal=eq.amazon" + (f ? "&" + f : "") + filtroPeriodo("data_pedido");
+  const b = $("busca").value.trim();
+  if (b) q += `&or=(pedido_id.ilike.*${b.replace(/[(),*]/g, "")}*,itens.cs.${encodeURIComponent(JSON.stringify([{ sku: b }]))})`;
+  q += `&order=${estado.pasta.valor === "enviar" ? "prazo_envio.asc" : "data_pedido.desc"}&limit=${POR_PAG}&offset=${estado.pagina * POR_PAG}`;
+  try {
+    const r = await api(q, { headers: { Prefer: "count=exact" } });
+    if (meu !== pedidoAtual) return;
+    paginar(r.total);
+    $("linhas").innerHTML = r.dados.map((p) => { const cor = AMZ_COR[p.status_canal] || "#999999", atraso = p.prazo_envio && ["Unshipped", "PartiallyShipped"].includes(p.status_canal) && new Date(p.prazo_envio) < new Date();
+      return `<tr><td><b class="mono">${esc(p.pedido_id)}</b><div class="sub">${p.prime ? "Prime · " : ""}${p.empresa ? "Empresa · " : ""}${esc(p.uf || "")}</div></td>
+        <td>Amazon <span class="sub">(direto)</span></td>
+        <td class="itens">${p.itens ? p.itens.map((i) => `<div title="${esc(i.nome)}"><b>${+i.qtd}×</b> ${esc(i.nome)} <span class="sub mono">${esc(i.sku || "")}</span></div>`).join("") : `<span class="sub">${p.n_itens || ""} item(ns) · buscando detalhes…</span>`}</td>
+        <td class="num">${p.total != null ? BRL.format(+p.total) : "—"}</td>
+        <td><span class="selo" style="background:${cor};color:${corTexto(cor)}">${esc(AMZ_STATUS[p.status_canal] || p.status_canal || "?")}</span>
+          <div class="sub">${esc(AMZ_EASY[p.easy_ship] || p.easy_ship || "")}${p.nivel_envio ? " · " + esc(p.nivel_envio) : ""}</div>
+          ${p.prazo_envio && ["Unshipped", "PartiallyShipped"].includes(p.status_canal) ? `<div class="${atraso ? "erro" : "sub"}">enviar até ${quando(p.prazo_envio)}</div>` : ""}
+          ${p.nf_status ? `<div class="sub">NF: ${esc(p.nf_status)}</div>` : ""}</td>
+        <td>${quando(p.data_pedido)}</td></tr>`; }).join("") || `<tr><td colspan="6" class="sub">Nenhum pedido aqui.</td></tr>`;
+  } catch (e) { $("linhas").innerHTML = `<tr><td colspan="6" class="erro">Erro ao carregar: ${esc(e.message)}</td></tr>`; }
+}
+async function carregarComparativo(meu) {
+  let q = "amazon_comparativo?select=pedido,data_pedido,status_amazon,status_bl,situacao&situacao=in.(só hub,só BaseLinker)" + filtroPeriodo("data_pedido");
+  const b = $("busca").value.trim(); if (b) q += `&pedido=ilike.*${b.replace(/[(),*]/g, "")}*`;
+  q += `&order=data_pedido.desc&limit=${POR_PAG}&offset=${estado.pagina * POR_PAG}`;
+  try {
+    const r = await api(q, { headers: { Prefer: "count=exact" } });
+    if (meu !== pedidoAtual) return;
+    paginar(r.total);
+    $("total").textContent = `Desde 29/12: ${(COMP["nos dois"] || 0).toLocaleString("pt-BR")} nos dois · ${COMP["só hub (não pago/cancelado)"] || 0} não pagos ou cancelados (a BaseLinker não importa) · ${r.total} diferença(s)`;
+    $("linhas").innerHTML = r.dados.map((p) => `<tr><td><b class="mono">${esc(p.pedido)}</b></td><td>Amazon</td>
+        <td colspan="2"><span class="chip ${p.situacao === "só hub" ? "alerta" : "erro"}">${esc(p.situacao)}</span></td>
+        <td>Amazon: ${esc(AMZ_STATUS[p.status_amazon] || p.status_amazon || "—")}<div class="sub">BaseLinker: ${esc(p.status_bl || "—")}</div></td>
+        <td>${quando(p.data_pedido)}</td></tr>`).join("")
+      || `<tr><td colspan="6" class="ok">Nenhuma diferença: todos os pedidos pagos da Amazon estão nos dois lados.</td></tr>`;
+  } catch (e) { $("linhas").innerHTML = `<tr><td colspan="6" class="erro">Erro ao carregar: ${esc(e.message)}</td></tr>`; }
+}
+async function contarAmazon() {
+  const rs = await Promise.all(AMZ.map(([k, , f]) => api(`canal_pedidos?select=pedido_id&canal=eq.amazon${f ? "&" + f : ""}&limit=1`, { headers: { Prefer: "count=exact" } }).then((r) => [k, r.total])));
+  CONT_AMZ = Object.fromEntries(rs);
+  const c = await api("amazon_comparativo?select=situacao");
+  COMP = {}; c.dados.forEach((x) => COMP[x.situacao] = (COMP[x.situacao] || 0) + 1);
+  COMP.dif = (COMP["só hub"] || 0) + (COMP["só BaseLinker"] || 0);
+  desenharPastas();
+}
+async function contar() {
+  const [c, s] = await Promise.all([api("pedidos_contagem?select=status_id,n"), api("pedidos_sync?select=chave,valor,atualizado_em")]);
+  CONT = Object.fromEntries(c.dados.map((x) => [x.status_id, x.n]));
+  const u = s.dados.find((x) => x.chave === "ultima");
+  if (u) $("origem").innerHTML = `Pedidos de todos os canais (cópia do BaseLinker, só consulta). Atualizado ${quando(u.atualizado_em)}.`;
+  desenharPastas();
+}
+
+let tempo; const recarregar = () => { clearTimeout(tempo); tempo = setTimeout(() => { estado.pagina = 0; carregar(); }, 300); };
+$("busca").addEventListener("input", recarregar);
+["fonte", "periodo"].forEach((id) => $(id).addEventListener("change", recarregar));
+$("ant").onclick = () => { estado.pagina--; carregar(); };
+$("prox").onclick = () => { estado.pagina++; carregar(); };
+$("sair").onclick = () => { ["painel_sessao", "painel_senha", "full_codigos"].forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); location.replace("index.html"); };
+
+(async () => {
+  if (!sessao) return;
+  $("quem").textContent = sessao.nome;
+  if ((sessao.modulos || []).includes("painel")) $("lnkPainel").classList.remove("oculto");
+  if (!NUVEM) { $("linhas").innerHTML = `<tr><td colspan="6" class="erro">Servidor do hub não configurado.</td></tr>`; return; }
+  try {
+    await gerarToken();
+    const ok = await api("rpc/hub_entrar", { method: "POST", body: JSON.stringify({ m: "pedidos", usuario: sessao.nome }) });   // confere e registra o acesso
+    if (ok.dados !== true) return location.replace("index.html");          // chave antiga: entra de novo
+    const [st, fo] = await Promise.all([api("pedidos_status?select=id,nome,cor,grupo,ordem&order=ordem"), api("pedidos_fontes?select=tipo,id,nome")]);
+    STATUS = st.dados; fo.dados.forEach((f) => FONTES[f.tipo + ":" + f.id] = f.nome);
+    $("fonte").innerHTML += fo.dados.filter((f) => !["personal", "order_return"].includes(f.tipo)).sort((a, b) => a.nome.localeCompare(b.nome))
+      .map((f) => `<option value="${esc(f.tipo)}:${f.id}">${esc(f.nome)} (${esc(f.tipo)})</option>`).join("");
+    await contar(); await carregar(); contarAmazon().catch(() => {});
+    setInterval(() => { if (!document.hidden) { contar(); contarAmazon().catch(() => {}); carregar(); } }, 60000);
+  } catch (e) { $("linhas").innerHTML = `<tr><td colspan="6" class="erro">Não foi possível abrir: ${esc(e.message)}</td></tr>`; }
+})();
+</script>
+</body>
+</html>

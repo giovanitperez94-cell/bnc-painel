@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Conectar conta</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:560px;margin:12vh auto;padding:0 20px}
+code{display:block;padding:12px;background:#f2f2f2;border-radius:8px;word-break:break-all;font-size:16px;margin:12px 0}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #ccc;background:#fff;cursor:pointer}
+.ok{color:#0a7a3d}.erro{color:#b42318}</style></head>
+<body>
+<h1 id="titulo">Código de autorização</h1>
+<p id="msg">Copie o código abaixo e cole no fluxo <b>Conectar conta Mercado Livre</b> do GitHub Actions. Ele vale por cerca de 10 minutos e só pode ser usado uma vez.</p>
+<code id="codigo"></code>
+<button id="copiar">Copiar código</button>
+<p id="status"></p>
+<script>
+"use strict";
+const q = new URLSearchParams(location.search);
+const c = q.get("code"), estado = q.get("state") || "";
+const $ = (id) => document.getElementById(id);
+$("codigo").textContent = c || "(nenhum código recebido)";
+$("copiar").onclick = () => navigator.clipboard.writeText(c || "");
+
+// Bling e TikTok Shop: o código vale pouco tempo, então a página dispara a conexão sozinha,
+// usando o token do GitHub já salvo neste navegador pela página de custos.
+const SERVICOS = {
+  bling: { nome: "Bling", fluxo: "conectar-bling.yml", validade: "cerca de <b>1 minuto</b>" },
+  tiktok: { nome: "TikTok Shop", fluxo: "conectar-tiktok.yml", validade: "poucos minutos" },
+};
+// O TikTok Shop pode voltar sem "state": reconhece pelos parâmetros que ele envia.
+const servico = estado.startsWith("bling") ? "bling"
+  : (estado.startsWith("tiktok") || q.has("app_key") || q.has("shop_region") || q.has("locale")) ? "tiktok" : null;
+if (servico) {
+  const s = SERVICOS[servico];
+  document.title = "Conectar " + s.nome;
+  $("titulo").textContent = "Conectar " + s.nome;
+  $("msg").innerHTML = "O código do " + s.nome + " vale por " + s.validade + ".";
+  const token = localStorage.getItem("gh_token_custos");
+  const dono = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "giovanitperez94-cell";
+  if (c && token) {
+    $("status").textContent = "Enviando para o GitHub…";
+    fetch("https://api.github.com/repos/" + dono + "/bnc-hub/actions/workflows/" + s.fluxo + "/dispatches", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      body: JSON.stringify({ ref: "main", inputs: { codigo: c } }),
+    }).then((r) => {
+      $("status").className = r.ok ? "ok" : "erro";
+      $("status").textContent = r.ok
+        ? "✓ Conexão iniciada. Em cerca de 1 minuto o fluxo 'Conectar " + s.nome + "' do GitHub termina; confira lá se ficou verde."
+        : "Não consegui disparar (" + r.status + "). Cole o código rapidamente em Actions → Conectar " + s.nome + " → Run workflow.";
+    });
+  } else if (c) {
+    $("status").className = "erro";
+    $("status").textContent = "Este navegador não tem o token do GitHub da página de custos. Cole o código já em Actions → Conectar " + s.nome + " → Run workflow, ou entre na página de custos neste navegador e autorize de novo.";
+  }
+}
+</script>
+</body></html>
